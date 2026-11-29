@@ -64,3 +64,44 @@ describe('openingOf', () => {
     assert.equal(openingOf(splitOf(874, 402)), 'default');
   });
 });
+
+describe('the list at the width it was dragged to', () => {
+  test('keeps that width where the page beside it stays a phone wide', () => {
+    assert.equal(splitOf(1133, 744, 400)?.list, 400);
+    assert.equal(splitOf(669, 951, 290)?.list, 290);
+  });
+
+  test('is no narrower than a row reads at', () => {
+    assert.equal(splitOf(1133, 744, 100)?.list, splitOf(1133, 744)?.least);
+    assert.equal(splitOf(1133, 744, -40)?.list, splitOf(1133, 744)?.least);
+  });
+
+  test('leaves the page beside it a phone wide', () => {
+    for (const [width, height] of [
+      [951, 669],
+      [669, 951],
+      [1366, 1024],
+    ]) {
+      const split = splitOf(width, height, 5000);
+      assert.equal(split?.list, width - CHAT_MIN, `${width}×${height}`);
+    }
+  });
+
+  test('says how far it can be dragged either way', () => {
+    const split = splitOf(1133, 744);
+    assert.equal(split?.least, 280);
+    assert.equal(split?.most, 1133 - CHAT_MIN);
+  });
+
+  for (const wanted of [null, undefined, Number.NaN, Number.POSITIVE_INFINITY]) {
+    test(`takes its own width when none was chosen (${wanted})`, () => {
+      assert.deepEqual(splitOf(951, 669, wanted), splitOf(951, 669));
+      assert.equal(splitOf(951, 669, wanted)?.list, 320);
+    });
+  }
+
+  test('a width chosen does not keep the list beside the page where there is no room for both', () => {
+    assert.equal(splitOf(402, 874, 300), null);
+    assert.equal(splitOf(874, 402, 300), null);
+  });
+});

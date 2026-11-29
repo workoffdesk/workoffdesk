@@ -7,10 +7,10 @@ import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { onPage, pageBeforeReopen, useAppUpdates } from '../appUpdate';
 import { ErrorScreen, sayUncaughtErrors } from '../errors';
-import { PageFrameContext, useLogin, useSplit } from '../hooks';
+import { PageFrameContext, PageSidesContext, useLogin, useSplit } from '../hooks';
 import type { PageFrame } from '../pageFrame';
 import { openingOf } from '../split';
-import { Sidebar } from '../components/Sidebar';
+import { ListDivider, Sidebar } from '../components/Sidebar';
 import { MacTooOld } from '../MacTooOld';
 import { VideoPlayer } from '../components/VideoPlayer';
 import { useNotifications } from '../notifications';
@@ -34,6 +34,8 @@ export default function RootLayout() {
   const split = useSplit();
   const { left, right } = useSafeAreaInsets();
   const [page, setPage] = useState<PageFrame | null>(null);
+  const beside = signedIn && split;
+  const sides = { left: beside ? 0 : left, right };
   useEffect(() => onPage(path), [path]);
   useEffect(() => {
     if (!navReady || !signedIn) return;
@@ -58,40 +60,43 @@ export default function RootLayout() {
       <ThemeProvider value={navTheme}>
         <StatusBar style="auto" />
         {/* On a wide screen the session list stays on the left; the stack keeps its place in the tree, so
-            opening the screen out or folding it keeps what is open. On its side, the camera and the rounded
-            corners take the screen's sides, and every page keeps clear of them here. */}
-        <View style={{ flex: 1, flexDirection: 'row', paddingLeft: left, paddingRight: right, backgroundColor: c.bg }}>
-          {signedIn && split && <Sidebar width={split.list} />}
+            opening the screen out or folding it keeps what is open. Every page reaches the screen's edges, its
+            contents clear of the camera, the rounded corners and a status bar beside the screen. */}
+        <View style={{ flex: 1, flexDirection: 'row', backgroundColor: c.bg }}>
+          {beside && <Sidebar width={left + split.list} inset={left} />}
           <View style={{ flex: 1 }} onLayout={(e) => setPage({ x: e.nativeEvent.layout.x, width: e.nativeEvent.layout.width })}>
             <PageFrameContext.Provider value={page}>
-              <Stack
-                screenOptions={{
-                  headerStyle: { backgroundColor: c.surface },
-                  headerTintColor: c.text,
-                  headerTitleStyle: { color: c.text, fontSize: fs(17) },
-                  headerBackButtonDisplayMode: 'minimal',
-                  contentStyle: { backgroundColor: c.bg },
-                  animation: openingOf(split),
-                }}
-              >
-                <Stack.Protected guard={signedIn}>
-                  <Stack.Screen name="index" options={{ title: t.sessions }} />
-                  <Stack.Screen name="session/[id]" options={{ title: t.session, headerShown: false }} />
-                  <Stack.Screen name="settings" options={{ title: t.settings, headerShown: false }} />
-                  <Stack.Screen name="mac" options={{ title: t.thisMac, headerShown: false }} />
-                  <Stack.Screen name="new-session" options={{ title: t.newSession, presentation: 'modal', animation: 'default' }} />
-                  <Stack.Screen name="conversations" options={{ title: t.conversationsOnMac, headerBackTitle: t.back }} />
-                  <Stack.Screen name="claude/[sid]" options={{ title: t.macSession, headerShown: false }} />
-                  <Stack.Screen name="codex/[sid]" options={{ title: t.macSession, headerShown: false }} />
-                  <Stack.Screen name="claude/[sid]/agents/[tool]" options={{ title: t.subagent, headerShown: false }} />
-                  <Stack.Screen name="add-account" options={{ headerShown: false, presentation: 'fullScreenModal', animation: 'default' }} />
-                </Stack.Protected>
-                <Stack.Protected guard={!signedIn}>
-                  <Stack.Screen name="login" options={{ headerShown: false }} />
-                </Stack.Protected>
-              </Stack>
+              <PageSidesContext.Provider value={sides}>
+                <Stack
+                  screenOptions={{
+                    headerStyle: { backgroundColor: c.surface },
+                    headerTintColor: c.text,
+                    headerTitleStyle: { color: c.text, fontSize: fs(17) },
+                    headerBackButtonDisplayMode: 'minimal',
+                    contentStyle: { backgroundColor: c.bg, paddingLeft: sides.left, paddingRight: sides.right },
+                    animation: openingOf(split),
+                  }}
+                >
+                  <Stack.Protected guard={signedIn}>
+                    <Stack.Screen name="index" options={{ title: t.sessions }} />
+                    <Stack.Screen name="session/[id]" options={{ title: t.session, headerShown: false }} />
+                    <Stack.Screen name="settings" options={{ title: t.settings, headerShown: false }} />
+                    <Stack.Screen name="mac" options={{ title: t.thisMac, headerShown: false }} />
+                    <Stack.Screen name="new-session" options={{ title: t.newSession, presentation: 'modal', animation: 'default' }} />
+                    <Stack.Screen name="conversations" options={{ title: t.conversationsOnMac, headerBackTitle: t.back }} />
+                    <Stack.Screen name="claude/[sid]" options={{ title: t.macSession, headerShown: false }} />
+                    <Stack.Screen name="codex/[sid]" options={{ title: t.macSession, headerShown: false }} />
+                    <Stack.Screen name="claude/[sid]/agents/[tool]" options={{ title: t.subagent, headerShown: false }} />
+                    <Stack.Screen name="add-account" options={{ headerShown: false, presentation: 'fullScreenModal', animation: 'default' }} />
+                  </Stack.Protected>
+                  <Stack.Protected guard={!signedIn}>
+                    <Stack.Screen name="login" options={{ headerShown: false }} />
+                  </Stack.Protected>
+                </Stack>
+              </PageSidesContext.Provider>
             </PageFrameContext.Provider>
           </View>
+          {beside && <ListDivider split={split} inset={left} />}
         </View>
         {signedIn && <VideoPlayer />}
         {signedIn && <MacTooOld />}

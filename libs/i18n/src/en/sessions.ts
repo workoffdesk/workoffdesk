@@ -103,6 +103,8 @@ export const sessions = {
   deleteSessionSub: "Its conversation goes from WorkOffDesk. Claude's or Codex's own record on the Mac is left as it is.",
   notFound: (q: string) => `Nothing found for “${q}”`,
   endedSessions: 'Ended',
+  listWidth: 'Session list width',
+  listWidthHint: 'Drag to widen or narrow the list. Double-tap to put it back.',
   otherMacSessions: 'Other sessions on the Mac',
 
   // Login

@@ -9,6 +9,7 @@ import { useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { api, storage } from '../client';
+import { useAcrossPage } from '../hooks';
 import { MONO, useTheme, type Theme } from '../theme';
 import { PageHeader } from './header';
 import { ReadChat } from './ReadChat';
@@ -20,6 +21,7 @@ export function MacConversation({ agent }: { agent: Agent }) {
   const { sid } = useLocalSearchParams<{ sid: string }>();
   const theme = useTheme();
   const s = useMemo(() => styles(theme), [theme]);
+  const footAcross = useAcrossPage(FOOT_PAD);
   const insets = useSafeAreaInsets();
   const navigation = useNavigation();
   const [kept] = useState(() => keptConversation(storage, sid));
@@ -44,7 +46,7 @@ export function MacConversation({ agent }: { agent: Agent }) {
         right={<Text style={s.chip}>{t.readOnly}</Text>}
       />
       <ReadChat id={`${agent}:${sid}`} url={previewChatUrl(agent, sid)} conversation={agent === 'claude' ? sid : null} />
-      <View style={[s.foot, { paddingBottom: Math.max(insets.bottom, 10) }]}>
+      <View style={[s.foot, footAcross, { paddingBottom: Math.max(insets.bottom, 10) }]}>
         {error && <Text style={s.alert}>{error}</Text>}
         {unreachable && !error && <Text style={s.alert}>{t.noServer}</Text>}
         {missed && !error && <Text style={s.alert}>{t.takeOverMissed}</Text>}
@@ -99,6 +101,9 @@ export function MacConversation({ agent }: { agent: Agent }) {
   );
 }
 
+// How far in from the page's sides what the bar under the conversation holds sits.
+const FOOT_PAD = 16;
+
 const styles = ({ c, fs }: Theme) =>
   StyleSheet.create({
     page: { flex: 1, backgroundColor: c.bg },
@@ -108,7 +113,7 @@ const styles = ({ c, fs }: Theme) =>
     titleSub: { fontSize: fs(11), color: c.muted },
     note: { alignSelf: 'center', textAlign: 'center', fontSize: fs(12), lineHeight: fs(18), color: c.muted },
     code: { fontFamily: MONO, color: c.text },
-    foot: { gap: 10, paddingTop: 12, paddingHorizontal: 16, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.border, backgroundColor: c.bg },
+    foot: { gap: 10, paddingTop: 12, paddingHorizontal: FOOT_PAD, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.border, backgroundColor: c.bg },
     alert: { textAlign: 'center', color: c.danger, fontSize: fs(14) },
     onMac: { flexDirection: 'row', alignItems: 'center', alignSelf: 'center', gap: 6 },
     dot: { width: 8, height: 8, borderRadius: 4 },

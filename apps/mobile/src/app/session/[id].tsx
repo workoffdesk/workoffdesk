@@ -29,6 +29,7 @@ import { SessionPill } from '../../components/SessionPill';
 import { JumpContext } from '../../components/turn/common';
 import { Button, statusLook } from '../../components/ui';
 import { useNow } from '@workoffdesk/react/clock';
+import { useAcrossPage } from '../../hooks';
 import { useSession } from '../../store';
 import { useTheme } from '../../theme';
 import { PageHeader } from '../../components/header';
@@ -36,7 +37,7 @@ import { dialogOn, entryNode } from '../../components/session/entries';
 import { useJump } from '../../components/session/jump';
 import { useSessionMenu } from '../../components/session/menu';
 import { Overlay } from '../../components/session/parts';
-import { styles } from '../../components/session/styles';
+import { FOOTER_PAD, styles } from '../../components/session/styles';
 
 // A session as the phone has it: Claude's conversation, and a way to type to it. A session that is not
 // Claude's (one opened on the Mac) is only named here; its screen can be looked at as text.
@@ -48,6 +49,7 @@ export default function SessionRoute() {
 function SessionScreen({ id }: { id: string }) {
   const theme = useTheme();
   const s = useMemo(() => styles(theme), [theme]);
+  const footerAcross = useAcrossPage(FOOTER_PAD);
   const insets = useSafeAreaInsets();
   const [session, ss] = useSession(id);
   const { known, kind, ended, status, view, link } = ss;
@@ -209,7 +211,7 @@ function SessionScreen({ id }: { id: string }) {
               )}
               {(ended || ss.quit) && known && agent && (
                 // Where typing was, as Messages puts what can no longer be replied to: the conversation stays readable.
-                <View style={[s.footer, s.endedBar, { paddingBottom: Math.max(insets.bottom, 8) }]}>
+                <View style={[s.footer, s.endedBar, footerAcross, { paddingBottom: Math.max(insets.bottom, 8) }]}>
                   {ss.quit && (
                     <View style={s.endedQueue}>
                       <QueueTray queued={queued} why={ss.queueWhy} onMove={session.move} onEdit={(q) => session.unsend(q, true)} onDrop={(q) => session.unsend(q, false)} />
@@ -231,7 +233,7 @@ function SessionScreen({ id }: { id: string }) {
                 </View>
               )}
               {kind !== 'shell' && !ended && !ss.quit && (
-                <View style={[s.footer, { paddingBottom: Math.max(insets.bottom, 8) }]}>
+                <View style={[s.footer, footerAcross, { paddingBottom: Math.max(insets.bottom, 8) }]}>
                   {panel && <SendHeld nudge={ss.nudge} panel={panel} onKey={press} onDone={reread} />}
                   {view.onMac > 0 && <OnMacBar terminals={view.onMac} sessionId={id} />}
                   {status === 'compacting' && <CompactingBar count={queued.length} since={busySince(view)} />}

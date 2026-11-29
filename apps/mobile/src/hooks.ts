@@ -3,7 +3,8 @@ import type { ChatState } from '@workoffdesk/client/model/chat';
 import type { ChatFeed } from '@workoffdesk/client/chat/chatFeed';
 import { createContext, useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useWindowDimensions } from 'react-native';
-import { auth, chatFeeds, sessionList } from './client';
+import { auth, chatFeeds, sessionList, storage } from './client';
+import { createListWidth } from './listWidth';
 import type { PageFrame } from './pageFrame';
 import { splitOf } from './split';
 import { usePage } from './store';
@@ -12,10 +13,22 @@ export const useLogin = () => useSyncExternalStore(auth.subscribe, auth.current)
 export const useAccounts = () => useSyncExternalStore(auth.subscribe, auth.accounts);
 
 // The list's width when it stays beside the page, or null for one page at a time (split.ts).
+export const listWidth = createListWidth(storage);
 export const useSplit = () => {
   const { width, height } = useWindowDimensions();
-  return splitOf(width, height);
+  return splitOf(width, height, useSyncExternalStore(listWidth.subscribe, listWidth.current));
 };
+
+// What the open page keeps clear of on either side: the camera, the rounded corners, a status bar beside the
+// screen. A bar across the page is drawn over these too, its contents clear of them (useAcrossPage).
+export const PageSidesContext = createContext({ left: 0, right: 0 });
+
+// The style that takes a bar's background across the page to the screen's edges, its contents where the
+// page's other contents are, pad further in.
+export function useAcrossPage(pad = 0) {
+  const { left, right } = useContext(PageSidesContext);
+  return { marginLeft: -left, marginRight: -right, paddingLeft: left + pad, paddingRight: right + pad };
+}
 
 // The open page's frame across the window, as the root layout lays it out (pageFrame.ts).
 export const PageFrameContext = createContext<PageFrame | null>(null);

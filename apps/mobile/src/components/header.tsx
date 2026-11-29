@@ -4,6 +4,7 @@ import { SymbolView } from 'expo-symbols';
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useAcrossPage } from '../hooks';
 import { useTheme } from '../theme';
 
 export type HeaderItem = NativeStackHeaderItem;
@@ -38,8 +39,9 @@ export const closeItem = (onPress: () => void = () => router.back()): HeaderItem
 export function PageHeader({ title, right }: { title: ReactNode; right?: ReactNode }) {
   const { c } = useTheme();
   const insets = useSafeAreaInsets();
+  const across = useAcrossPage();
   return (
-    <View style={[s.bar, { paddingTop: insets.top, backgroundColor: c.surface, borderBottomColor: c.border }]}>
+    <View style={[s.bar, across, { paddingTop: insets.top, backgroundColor: c.surface, borderBottomColor: c.border }]}>
       <Pressable style={s.side} accessibilityRole="button" accessibilityLabel={t.back} hitSlop={10} onPress={() => router.back()}>
         <SymbolView name="chevron.left" tintColor={c.text} size={24} />
       </Pressable>

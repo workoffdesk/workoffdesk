@@ -3,6 +3,9 @@ import { MONO, tint, type Theme } from '../../theme';
 
 export type S = ReturnType<typeof styles>;
 
+// How far in from the page's sides what the bar under a chat holds sits.
+export const FOOTER_PAD = 10;
+
 export const styles = ({ c, fs }: Theme) =>
   StyleSheet.create({
     page: { flex: 1, backgroundColor: c.bg },
@@ -39,7 +42,7 @@ export const styles = ({ c, fs }: Theme) =>
     actions: { flexDirection: 'row', gap: 10, marginTop: 6 },
     endedBar: { alignItems: 'center', gap: 6, paddingTop: 16 },
     endedQueue: { alignSelf: 'stretch' },
-    footer: { gap: 8, paddingTop: 8, paddingHorizontal: 10, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.border, backgroundColor: c.bg },
+    footer: { gap: 8, paddingTop: 8, paddingHorizontal: FOOTER_PAD, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.border, backgroundColor: c.bg },
     suggest: { flexDirection: 'row', alignItems: 'center', gap: 6 },
     suggestTake: { flex: 1, paddingVertical: 6, paddingHorizontal: 10, borderRadius: 12, borderWidth: 1, borderStyle: 'dashed', borderColor: c.border },
     suggestText: { fontSize: fs(14), color: c.text },
