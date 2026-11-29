@@ -17,7 +17,6 @@ export const common = {
     compacting: 'Compacting',
   },
   previewStarting: 'Starting…',
-  previewWorking: 'Working…',
   compactingContext: 'Compacting context…',
 
   // Common

@@ -84,7 +84,6 @@ export const sessions: typeof en = {
   pin: '置顶',
   unpin: '取消置顶',
   pinFailed: '置顶没改成',
-  busy: '运行中',
   needsYou: '等你确认',
   unread: '未读',
   sessions: '会话',

@@ -209,8 +209,9 @@ test.describe('the session list', () => {
 
     // What a session is doing shows as it changes, without reloading.
     await hook(busy.id, 'UserPromptSubmit');
-    const working = rows.filter({ hasText: '在干活…' });
-    await expect(working.locator('.busy')).toBeVisible();
+    const working = rows.filter({ has: page.locator('.busy') });
+    await expect(working).toHaveCount(1);
+    await expect(working.locator('.sess-badge')).toHaveCount(0);
     await expect(working.locator('.needs-you')).toHaveCount(0);
     await hook(busy.id, 'Notification');
     const asking = rows.filter({ hasText: '等你确认' });

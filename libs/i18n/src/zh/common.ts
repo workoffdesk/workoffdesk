@@ -18,7 +18,6 @@ export const common: typeof en = {
     compacting: '压缩中',
   },
   previewStarting: '启动中…',
-  previewWorking: '在干活…',
   compactingContext: '正在压缩上下文…',
 
   close: '关闭',

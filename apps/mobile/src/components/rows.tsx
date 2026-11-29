@@ -37,6 +37,7 @@ export function Row({ s, folder, unread, current, theme, actions, open, setOpen,
         testID="session-card"
         accessibilityRole="button"
         accessibilityState={{ selected: current }}
+        accessibilityValue={status === 'working' ? { text: t.status.working } : undefined}
         onPress={() => (open ? setOpen(null) : openSessionOverList(routerStack(() => here), s.id))}
         onLongPress={hold}
         accessibilityActions={actions.map((a, i) => ({ name: String(i), label: a.label }))}
@@ -54,7 +55,6 @@ export function Row({ s, folder, unread, current, theme, actions, open, setOpen,
         </View>
         <View style={st.main}>
           <View style={st.top}>
-            {status === 'working' && <Text style={[st.badge, { color: c.working, backgroundColor: tint(c.working, 16) }]}>{t.busy}</Text>}
             {status === 'waiting' && <Text style={[st.badge, { color: c.waiting, backgroundColor: tint(c.waiting, 16) }]}>{t.needsYou}</Text>}
             {unread && status !== 'working' && status !== 'waiting' && (
               <Text style={[st.badge, { color: c.accentText, backgroundColor: c.accent }]}>{t.unread}</Text>
@@ -91,6 +91,7 @@ export function MacRow({ r, current = false, theme }: { r: RecentConversation; c
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ selected: current }}
+      accessibilityValue={status === 'busy' ? { text: t.status.working } : undefined}
       onPress={() => router.push({ pathname: codex ? '/codex/[sid]' : '/claude/[sid]', params: { sid: r.sessionId } })}
       style={({ pressed }) => [st.item, (pressed || current) && { backgroundColor: c.rowHeld }]}
     >
@@ -101,7 +102,6 @@ export function MacRow({ r, current = false, theme }: { r: RecentConversation; c
       </View>
       <View style={st.main}>
         <View style={st.top}>
-          {status === 'busy' && <Text style={[st.badge, { color: c.working, backgroundColor: tint(c.working, 16) }]}>{t.busy}</Text>}
           {status === 'waiting' && <Text style={[st.badge, { color: c.waiting, backgroundColor: tint(c.waiting, 16) }]}>{t.needsYou}</Text>}
           {terminals > 1 && <Text style={[st.badge, { color: c.danger, backgroundColor: tint(c.danger, 16) }]}>{t.openInTerminals(terminals)}</Text>}
           <Text style={st.name} numberOfLines={1}>

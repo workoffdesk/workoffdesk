@@ -347,7 +347,7 @@ Checked against the source on 2026-10-07 unless a line says otherwise.
 - While a panel is open, what is sent stays in the composer. (e2e `chat.spec.ts` panel tests)
 - While no Mac terminal is attached, the window is 100×50. (`apps/server/src/sessions/machine.ts` `CHAT_SIZE`)
 - Sessions can be renamed by swiping a row left or tapping the title; Save is off while the name is empty.
-  The list marks a session Running, Needs you or Unread (`Sessions.tsx` `sess-badge`); SDK-started conversations are folded under
+  The list marks a session at work with a dot on its picture (`Sessions.tsx` `busy`), and Needs you or Unread with a badge (`sess-badge`); SDK-started conversations are folded under
   Sessions of automated tasks; a recent conversation opens read-only until Continue on the phone, or, while
   it is open in a terminal on the Mac, Take over to the phone. (`apps/web/src/pages/Sessions.tsx`, `NewSessionSheet.tsx`, `libs/i18n`)
 

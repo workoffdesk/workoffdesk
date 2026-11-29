@@ -24,7 +24,7 @@ export function MacItem({ r, current }: { r: RecentConversation; current: boolea
       </span>
       <span className="sess-main">
         <span className="sess-top">
-          {r.onMac?.status === 'busy' && <span className="sess-badge working">{t.busy}</span>}
+          {r.onMac?.status === 'busy' && <span className="sr-only">{t.status.working}</span>}
           {r.onMac?.status === 'waiting' && <span className="sess-badge waiting">{t.needsYou}</span>}
           {(r.onMac?.terminals ?? 0) > 1 && <span className="sess-badge waiting">{t.openInTerminals(r.onMac!.terminals)}</span>}
           <span className="sess-names">

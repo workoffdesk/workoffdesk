@@ -113,7 +113,7 @@ function Row({ s, folder, open, current, unread, onOpen, actions }: { s: TermSes
         </span>
         <span className="sess-main">
           <span className="sess-top">
-            {status === 'working' && <span className="sess-badge working">{t.busy}</span>}
+            {status === 'working' && <span className="sr-only">{t.status.working}</span>}
             {status === 'waiting' && <span className="sess-badge waiting">{t.needsYou}</span>}
             {unread && status !== 'working' && status !== 'waiting' && <span className="sess-badge unread">{t.unread}</span>}
             <span className="sess-names">

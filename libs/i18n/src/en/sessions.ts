@@ -86,7 +86,6 @@ export const sessions = {
   pin: 'Pin',
   unpin: 'Unpin',
   pinFailed: 'Not pinned or unpinned',
-  busy: 'Running',
   needsYou: 'Needs you',
   unread: 'Unread',
   sessions: 'Sessions',

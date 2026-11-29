@@ -9,8 +9,8 @@ name, when it last changed, and what Claude said last. Sessions are grouped by p
 with all its worktrees is one project, under its main folder's name, and a row in a worktree or a folder inside
 it names that folder beside the session's name; a folder outside git is a project of its own. With one project
 there is no heading. **Settings → Session list → Not grouped** lists them all in one, each row naming its
-project; each phone or browser keeps its own choice. A badge says **Running** while Claude
-works, **Needs you** when it waits for you, and **Unread** when it has said something you have not opened.
+project; each phone or browser keeps its own choice. A dot on a row's picture says Claude is at
+work, the row still showing what it said last; a badge says **Needs you** when it waits for you, and **Unread** when it has said something you have not opened.
 The search box at the foot filters by name or folder.
 
 A session is named after its conversation: the title Claude Code or Codex gives it, which follows what the

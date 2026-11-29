@@ -49,7 +49,8 @@ describe('sessionPreview', () => {
 
   it.each([
     ['what Claude said last, while it waits for nothing', claude('idle'), '改好了。'],
-    ['that Claude is at work, over what it said before', claude('working'), 'Working…'],
+    ['what Claude said last, while it is at work again: the dot on the row says it is', claude('working'), '改好了。'],
+    ['the folder, while Claude is at work before it has said anything', claude('working', null), '~/p'],
     ['that Claude is compacting its conversation, which holds what is sent', claude('compacting'), 'Compacting context…'],
     ['that Claude waits on an answer', claude('waiting'), 'Needs you'],
     ['that the session has ended', claude('ended'), 'Ended'],
