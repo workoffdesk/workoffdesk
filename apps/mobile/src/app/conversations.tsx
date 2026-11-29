@@ -1,9 +1,10 @@
 import { t } from '@workoffdesk/i18n';
 import { useMacHistory } from '@workoffdesk/react/macHistory';
-import { Stack } from 'expo-router';
 import { useMemo } from 'react';
 import { ActivityIndicator, Pressable, SectionList, StyleSheet, Text, View } from 'react-native';
 import { api } from '../client';
+import { PageHeader } from '../components/header';
+import { SearchField } from '../components/SearchField';
 import { MacRow, rowStyles } from '../components/rows';
 import { useTheme, type Theme } from '../theme';
 
@@ -30,15 +31,8 @@ export default function Conversations() {
 
   return (
     <>
-      <Stack.Screen
-        options={{
-          headerSearchBarOptions: {
-            placeholder: t.search,
-            onChangeText: (e) => history.search(e.nativeEvent.text),
-            hideWhenScrolling: false,
-          },
-        }}
-      />
+      <PageHeader title={<Text style={st.title}>{t.conversationsOnMac}</Text>} />
+      <SearchField value={q} onChangeText={(text) => history.search(text)} />
       <SectionList
         style={st.list}
         contentInsetAdjustmentBehavior="automatic"
@@ -60,6 +54,7 @@ export default function Conversations() {
 
 const styles = ({ c, fs }: Theme) =>
   StyleSheet.create({
+    title: { fontSize: fs(17), fontWeight: '600', color: c.text },
     list: { flex: 1, backgroundColor: c.bg },
     center: { textAlign: 'center', color: c.muted, fontSize: fs(15), paddingVertical: 40 },
     spinner: { paddingVertical: 24 },
