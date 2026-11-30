@@ -1,9 +1,9 @@
 import { t } from '@workoffdesk/i18n';
-import { router, Stack } from 'expo-router';
+import { Stack } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { bareHeader } from '../components/header';
-import { GearButton, SessionList } from '../components/SessionList';
+import { ListBar } from '../components/ListBar';
+import { SessionList } from '../components/SessionList';
 import { useSplit } from '../hooks';
 import { useTheme, type Theme } from '../theme';
 
@@ -14,24 +14,8 @@ export default function Sessions() {
   if (useSplit()) return <ChooseSession />;
   return (
     <>
-      <Stack.Screen
-        options={{
-          headerShown: true,
-          ...bareHeader({
-            left: { type: 'custom', element: <GearButton /> },
-            // The bar's first item is its rightmost.
-            right: [
-              { type: 'button', label: t.newSession, icon: { type: 'sfSymbol', name: 'plus.circle' }, onPress: () => router.push('/new-session') },
-              { type: 'button', label: t.conversationsOnMac, icon: { type: 'sfSymbol', name: 'clock.arrow.circlepath' }, onPress: () => router.push('/conversations') },
-            ],
-          }),
-          headerSearchBarOptions: {
-            placeholder: t.search,
-            onChangeText: (e) => setQuery(e.nativeEvent.text),
-            hideWhenScrolling: false,
-          },
-        }}
-      />
+      <Stack.Screen options={{ headerShown: false }} />
+      <ListBar query={query} onQuery={setQuery} />
       <SessionList query={query} />
     </>
   );

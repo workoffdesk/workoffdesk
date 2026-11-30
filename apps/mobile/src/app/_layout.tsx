@@ -78,11 +78,11 @@ export default function RootLayout() {
                   }}
                 >
                   <Stack.Protected guard={signedIn}>
-                    <Stack.Screen name="index" options={{ title: t.sessions }} />
+                    <Stack.Screen name="index" options={{ title: t.sessions, headerShown: false }} />
                     <Stack.Screen name="session/[id]" options={{ title: t.session, headerShown: false }} />
                     <Stack.Screen name="settings" options={{ title: t.settings, headerShown: false }} />
                     <Stack.Screen name="mac" options={{ title: t.thisMac, headerShown: false }} />
-                    <Stack.Screen name="new-session" options={{ title: t.newSession, presentation: 'modal', animation: 'default' }} />
+                    <Stack.Screen name="new-session" options={{ title: t.newSession, headerShown: false, presentation: 'modal', animation: 'default' }} />
                     <Stack.Screen name="conversations" options={{ title: t.conversationsOnMac, headerShown: false }} />
                     <Stack.Screen name="claude/[sid]" options={{ title: t.macSession, headerShown: false }} />
                     <Stack.Screen name="codex/[sid]" options={{ title: t.macSession, headerShown: false }} />

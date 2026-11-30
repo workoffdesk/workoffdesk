@@ -6,14 +6,14 @@ import { t } from '@workoffdesk/i18n';
 import { useFetched } from '@workoffdesk/react/fetched';
 import { useNewSession } from '@workoffdesk/react/newSession';
 import { useProjectSearch } from '@workoffdesk/react/projectSearch';
-import { router, Stack, useNavigation, type Href } from 'expo-router';
+import { router, useNavigation, type Href } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { useMemo, useRef, useState, type ComponentProps } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { api } from '../client';
 import { Button } from '../components/ui';
 import { useTheme, type Theme } from '../theme';
-import { backItem, bareHeader, closeItem } from '../components/header';
+import { SheetHeader } from '../components/header';
 
 type S = ReturnType<typeof styles>;
 
@@ -62,15 +62,7 @@ export default function NewSession() {
   );
   return (
     <>
-      <Stack.Screen
-        options={{
-          title,
-          ...bareHeader({
-            left: step === 'menu' ? null : backItem(() => setStep('menu')),
-            right: closeItem(),
-          }),
-        }}
-      />
+      <SheetHeader title={title} onBack={step === 'menu' ? undefined : () => setStep('menu')} />
       <ScrollView style={s.page} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
         {error && <Text style={s.alert}>{error}</Text>}
         {step === 'menu' && (

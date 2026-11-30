@@ -77,7 +77,7 @@ export function Button(props: {
   );
 }
 
-// The round ✕ at the top right of a sheet, drawn as iOS draws its own sheets' close (closeItem in header.tsx).
+// The round ✕ at the top right of a sheet, drawn as iOS draws its own sheets' close.
 export function CloseButton({ onPress }: { onPress: () => void }) {
   const { c } = useTheme();
   return (

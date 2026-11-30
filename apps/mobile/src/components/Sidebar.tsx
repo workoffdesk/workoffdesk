@@ -1,37 +1,26 @@
 import { t } from '@workoffdesk/i18n';
-import { router, usePathname } from 'expo-router';
-import { SymbolView, type SymbolViewProps } from 'expo-symbols';
+import { usePathname } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { PanResponder, Pressable, StyleSheet, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { PanResponder, StyleSheet, View } from 'react-native';
 import { listWidth } from '../hooks';
 import type { Split } from '../split';
 import { useTheme, type Theme } from '../theme';
-import { SearchField } from './SearchField';
-import { GearButton, SessionList } from './SessionList';
+import { ListBar } from './ListBar';
+import { SessionList } from './SessionList';
 
 // What is open beside the list: a session here, or a conversation on the Mac.
 const openOf = (path: string) => path.match(/^\/(?:session|claude|codex)\/([^/]+)$/)?.[1] ?? null;
 
-// The session list on the left of a wide screen, with the bar the list's own page has: Settings, the
-// conversations on the Mac, a new session, and a search. inset: what it keeps clear of at the screen's left edge.
+// The session list on the left of a wide screen, with the bar the list's own page has. inset: what it keeps
+// clear of at the screen's left edge.
 export function Sidebar({ width, inset }: { width: number; inset: number }) {
   const theme = useTheme();
   const st = useMemo(() => styles(theme), [theme]);
-  const insets = useSafeAreaInsets();
   const current = openOf(usePathname());
   const [query, setQuery] = useState('');
   return (
     <View style={[st.side, { width, paddingLeft: inset }]}>
-      <View style={[st.bar, { paddingTop: insets.top }]}>
-        <GearButton />
-        <Text style={st.title} numberOfLines={1} accessibilityRole="header">
-          {t.sessions}
-        </Text>
-        <BarButton icon="plus.circle" label={t.newSession} onPress={() => router.push('/new-session')} />
-        <BarButton icon="clock.arrow.circlepath" label={t.conversationsOnMac} onPress={() => router.push('/conversations')} />
-      </View>
-      <SearchField value={query} onChangeText={setQuery} />
+      <ListBar query={query} onQuery={setQuery} />
       <SessionList query={query} current={current} />
     </View>
   );
@@ -97,20 +86,7 @@ const d = StyleSheet.create({
   grip: { width: 5, height: 36, borderRadius: 2.5 },
 });
 
-function BarButton({ icon, label, onPress }: { icon: SymbolViewProps['name']; label: string; onPress: () => void }) {
-  const theme = useTheme();
-  const st = useMemo(() => styles(theme), [theme]);
-  return (
-    <Pressable style={st.button} hitSlop={6} accessibilityRole="button" accessibilityLabel={label} onPress={onPress}>
-      <SymbolView name={icon} tintColor={theme.c.text} size={24} />
-    </Pressable>
-  );
-}
-
-const styles = ({ c, fs }: Theme) =>
+const styles = ({ c }: Theme) =>
   StyleSheet.create({
     side: { borderRightWidth: StyleSheet.hairlineWidth, borderRightColor: c.border, backgroundColor: c.bg },
-    bar: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 12, backgroundColor: c.bg },
-    title: { flex: 1, fontSize: fs(17), fontWeight: '600', color: c.text, textAlign: 'center' },
-    button: { width: 36, height: 44, alignItems: 'center', justifyContent: 'center' },
   });
