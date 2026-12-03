@@ -35,8 +35,8 @@ function useMacSessions(sessions: TermSession[] | null): RecentConversation[] {
 
 // A row slides left under the finger to show its actions, as a long press shows them on the phone. Opening one
 // row closes the others; a tap on an open row closes it rather than opening the session. A past session is
-// drawn as a conversation on the Mac is, with no status: nothing runs in it. The name has the first line to
-// itself, to tell sessions apart by; what the session is doing is marked on its picture.
+// drawn as a conversation on the Mac is, with no status: nothing runs in it. The name and when it last changed
+// have the first line, as in a chat list; what the session is doing is marked on its picture.
 function Row({ s, folder, open, current, unread, onOpen, actions }: { s: TermSession; folder: string | null; open: boolean; current: boolean; unread: boolean; onOpen: (open: boolean) => void; actions: Action[] }) {
   const to = `/m/${MACHINE}/s/${s.id}`;
   const status = isAgent(s.kind) && !s.past ? s.status : null;
@@ -114,13 +114,16 @@ function Row({ s, folder, open, current, unread, onOpen, actions }: { s: TermSes
           {unread && status !== 'working' && status !== 'waiting' && <span className="unread" />}
         </span>
         <span className="sess-main">
-          <span className="sess-name">{s.title}</span>
+          <span className="sess-top">
+            <span className="sess-name">{s.title}</span>
+            <span className="sess-time">{listTime(s.lastActivity)}</span>
+          </span>
           <span className="sess-sub">
             {status === 'working' && <span className="sr-only">{t.status.working}</span>}
             {unread && status !== 'working' && status !== 'waiting' && <span className="sr-only">{t.unread}</span>}
             {status === 'waiting' && <span className="sess-badge waiting">{t.needsYou}</span>}
             {folder && <span className="sess-dir">{folder}</span>}
-            <span className="sess-time">{listTime(s.lastActivity)}</span>
+            <span className="sess-said">{s.lastReply}</span>
           </span>
         </span>
       </a>

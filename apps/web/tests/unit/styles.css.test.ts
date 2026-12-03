@@ -84,17 +84,21 @@ const ruleOf = (selector: string) => {
 };
 
 describe("a session row's name and folder", () => {
-  // The name is what sessions are told apart by: it has the first line to itself, and the folder and time go
-  // under it, the folder cut short before the time is.
-  it('gives the name a line of its own', () => {
-    const name = ruleOf('.sess-name');
-    expect(name['white-space']).toBe('nowrap');
-    expect(name['text-overflow']).toBe('ellipsis');
-    expect(name.flex, 'not shared with anything beside it').toBeUndefined();
+  // The name is what sessions are told apart by: it shares its line only with the time, which is never cut,
+  // and the folder goes under it.
+  it('cuts the name short before the time beside it', () => {
+    expect(ruleOf('.sess-name')).toMatchObject({ flex: '1 1 auto', 'min-width': '0', 'white-space': 'nowrap', 'text-overflow': 'ellipsis' });
+    expect(ruleOf('.sess-time').flex).toBe('none');
   });
 
-  it('cuts the folder short before the time under it', () => {
-    expect(ruleOf('.sess-dir')).toMatchObject({ 'min-width': '0', 'text-overflow': 'ellipsis' });
-    expect(ruleOf('.sess-time')).toMatchObject({ flex: 'none', 'margin-left': 'auto' });
+  // Under them, the folder takes at most part of the line, and what was said last the rest.
+  it('cuts the folder short, and what was said last, under it', () => {
+    expect(ruleOf('.sess-dir')).toMatchObject({ 'min-width': '0', 'max-width': '40%', 'text-overflow': 'ellipsis' });
+    expect(ruleOf('.sess-said')).toMatchObject({ flex: '1 1 0', 'min-width': '0', 'text-overflow': 'ellipsis' });
+  });
+
+  // Unread, like needing you, asks to be looked at: both are the red dot at the picture's top.
+  it('marks unread with the dot needing you has', () => {
+    expect(ruleOf('.needs-you, .unread').background).toBe('#fa5151');
   });
 });

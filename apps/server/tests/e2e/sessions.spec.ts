@@ -177,7 +177,7 @@ test.describe('the session list', () => {
     });
   });
 
-  test('reads like a chat list: the name on a line of its own, its folder and time under it, and on its picture who needs you', async ({ page }) => {
+  test('reads like a chat list: the name and when on one line, what was said last under them, and on its picture who needs you', async ({ page }) => {
     await login(page);
     await clearSessions(page);
     await page.reload();
@@ -203,10 +203,11 @@ test.describe('the session list', () => {
     const rows = page.getByTestId('session-card');
     await expect(rows).toHaveCount(3);
     const said = page.locator(`[data-testid="session-card"][href$="/s/${done.id}"]`);
-    // The name has its line to itself; what Claude said is not in the list, which is for telling sessions apart.
-    await expect(said.locator('.sess-name')).toHaveCount(1);
-    await expect(said).not.toContainText('改好了');
-    await expect(said.locator('.sess-sub .sess-time')).toHaveText(/^\d{2}:\d{2}$/);
+    // The name and when on one line, as a chat list has them, and what Claude said last under them.
+    await expect(said.locator('.sess-top .sess-name')).toHaveCount(1);
+    await expect(said.locator('.sess-top')).not.toContainText('改好了');
+    await expect(said.locator('.sess-sub .sess-said')).toHaveText('改好了，圆角 8px，测试全绿。');
+    await expect(said.locator('.sess-top .sess-time')).toHaveText(/^\d{2}:\d{2}$/);
     await expect(said.locator('.needs-you, .busy, .unread')).toHaveCount(0);
 
     // What a session is doing shows as it changes, without reloading.

@@ -16,8 +16,8 @@ export type RowAction = { label: string; run: () => void; destructive?: boolean;
 // A session here. It slides left to show its actions, as on the web, and a long press opens them in a sheet;
 // VoiceOver has them as its actions. open: whether it is the one row the list has open; a tap on an open row
 // shuts it rather than opening the session. A past one is drawn as a conversation on the Mac is, with no status:
-// nothing runs in it. current: the one open beside the list, drawn as held. The name has the first line to
-// itself, to tell sessions apart by; what the session is doing is marked on its picture.
+// nothing runs in it. current: the one open beside the list, drawn as held. The name and when it last changed
+// have the first line, as in a chat list; what the session is doing is marked on its picture.
 type OpenRow = { open: boolean; setOpen: Dispatch<SetStateAction<string | null>>; holdScroll: () => () => void };
 export function Row({ s, folder, unread, current, theme, actions, open, setOpen, holdScroll }: { s: TermSession; folder: string | null; unread: boolean; current: boolean; theme: Theme; actions: RowAction[] } & OpenRow) {
   const st = useMemo(() => rowStyles(theme), [theme]);
@@ -53,12 +53,15 @@ export function Row({ s, folder, unread, current, theme, actions, open, setOpen,
           />
           {status === 'waiting' && <View style={[st.corner, { borderColor: row, backgroundColor: c.needsYou }]} />}
           {status === 'working' && <View style={[st.busy, { borderColor: row, backgroundColor: c.accent }]} />}
-          {unread && status !== 'working' && status !== 'waiting' && <View style={[st.corner, { borderColor: row, backgroundColor: c.accent }]} />}
+          {unread && status !== 'working' && status !== 'waiting' && <View style={[st.corner, { borderColor: row, backgroundColor: c.needsYou }]} />}
         </View>
         <View style={st.main}>
-          <Text style={st.name} numberOfLines={1}>
-            {s.title}
-          </Text>
+          <View style={st.top}>
+            <Text style={st.name} numberOfLines={1}>
+              {s.title}
+            </Text>
+            <Text style={st.time}>{listTime(s.lastActivity)}</Text>
+          </View>
           <View style={st.sub}>
             {status === 'waiting' && <Text style={[st.badge, { color: c.waiting, backgroundColor: tint(c.waiting, 16) }]}>{t.needsYou}</Text>}
             {!!folder && (
@@ -66,7 +69,9 @@ export function Row({ s, folder, unread, current, theme, actions, open, setOpen,
                 {folder}
               </Text>
             )}
-            <Text style={st.time}>{listTime(s.lastActivity)}</Text>
+            <Text style={st.said} numberOfLines={1}>
+              {s.lastReply}
+            </Text>
           </View>
         </View>
       </Pressable>
@@ -96,9 +101,12 @@ export function MacRow({ r, current = false, theme }: { r: RecentConversation; c
         {status === 'busy' && <View style={[st.busy, { borderColor: c.row, backgroundColor: c.accent }]} />}
       </View>
       <View style={st.main}>
-        <Text style={st.name} numberOfLines={1}>
-          {r.title}
-        </Text>
+        <View style={st.top}>
+          <Text style={st.name} numberOfLines={1}>
+            {r.title}
+          </Text>
+          <Text style={st.time}>{listTime(r.lastActivity)}</Text>
+        </View>
         <View style={st.sub}>
           {status === 'waiting' && <Text style={[st.badge, { color: c.waiting, backgroundColor: tint(c.waiting, 16) }]}>{t.needsYou}</Text>}
           {terminals > 1 && <Text style={[st.badge, { color: c.danger, backgroundColor: tint(c.danger, 16) }]}>{t.openInTerminals(terminals)}</Text>}
@@ -107,7 +115,9 @@ export function MacRow({ r, current = false, theme }: { r: RecentConversation; c
               {dirName(r.cwd)}
             </Text>
           )}
-          <Text style={st.time}>{listTime(r.lastActivity)}</Text>
+          <Text style={st.said} numberOfLines={1}>
+            {r.lastPrompt}
+          </Text>
         </View>
       </View>
     </Pressable>
@@ -119,15 +129,17 @@ export const rowStyles = ({ c, fs }: Theme) =>
     item: { flexDirection: 'row', alignItems: 'center', gap: 12, height: 72, paddingHorizontal: 16, backgroundColor: c.row },
     avatar: { width: 48, height: 48, borderRadius: 6, alignItems: 'center', justifyContent: 'center' },
     macAvatar: { opacity: 0.55 },
-    // Needs you, or something not yet looked at: the two are never at once.
+    // Needs you, or said something not yet looked at: something to look at, either way.
     corner: { position: 'absolute', top: -4, right: -4, width: 12, height: 12, borderRadius: 6, borderWidth: 1.5 },
     busy: { position: 'absolute', right: -4, bottom: -4, width: 14, height: 14, borderRadius: 7, borderWidth: 2 },
     main: { flex: 1, minWidth: 0, gap: 3 },
+    top: { flexDirection: 'row', alignItems: 'baseline', gap: 8 },
     sub: { flexDirection: 'row', alignItems: 'center', gap: 8 },
     badge: { fontSize: fs(11), fontWeight: '600', paddingVertical: 1, paddingHorizontal: 6, borderRadius: 6, overflow: 'hidden' },
-    name: { fontSize: fs(17), color: c.text },
-    dir: { flexShrink: 1, minWidth: 0, fontSize: fs(13), color: c.muted },
-    time: { marginLeft: 'auto', fontSize: fs(12), color: c.muted },
+    name: { flex: 1, minWidth: 0, fontSize: fs(17), color: c.text },
+    dir: { flexShrink: 1, minWidth: 0, maxWidth: '40%', fontSize: fs(13), color: c.muted },
+    said: { flex: 1, minWidth: 0, fontSize: fs(14), color: c.muted },
+    time: { fontSize: fs(12), color: c.muted },
     rule: { height: StyleSheet.hairlineWidth, backgroundColor: c.border, marginLeft: 76 },
     group: { fontSize: fs(15), fontWeight: '600', color: c.text, paddingTop: 18, paddingBottom: 6, paddingHorizontal: 16, backgroundColor: c.bg },
     groupCount: { fontWeight: '400', color: c.muted },

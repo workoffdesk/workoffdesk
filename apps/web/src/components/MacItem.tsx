@@ -22,13 +22,16 @@ export function MacItem({ r, current }: { r: RecentConversation; current: boolea
         {r.onMac?.status === 'busy' && <span className="busy" />}
       </span>
       <span className="sess-main">
-        <span className="sess-name">{r.title}</span>
+        <span className="sess-top">
+          <span className="sess-name">{r.title}</span>
+          <span className="sess-time">{listTime(r.lastActivity)}</span>
+        </span>
         <span className="sess-sub">
           {r.onMac?.status === 'busy' && <span className="sr-only">{t.status.working}</span>}
           {r.onMac?.status === 'waiting' && <span className="sess-badge waiting">{t.needsYou}</span>}
           {(r.onMac?.terminals ?? 0) > 1 && <span className="sess-badge waiting">{t.openInTerminals(r.onMac!.terminals)}</span>}
           {r.cwd && <span className="sess-dir">{dirName(r.cwd)}</span>}
-          <span className="sess-time">{listTime(r.lastActivity)}</span>
+          <span className="sess-said">{r.lastPrompt}</span>
         </span>
       </span>
     </a>
