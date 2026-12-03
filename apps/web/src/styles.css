@@ -219,7 +219,6 @@ input, textarea { font: inherit; color: inherit; }
 .sess-row.pinned { --row: var(--row-pinned); }
 .sess-row + .sess-row > .sess-item::before,
 .sess-item.mac + .sess-item.mac::before { content: ''; position: absolute; top: 0; left: 76px; right: 0; border-top: 0.5px solid var(--border); }
-.sess-dir { flex: none; font-size: calc(13px * var(--text-scale)); color: var(--muted); white-space: nowrap; }
 .rename-form { display: flex; gap: 8px; }
 .sess-item { position: relative; display: flex; align-items: center; gap: 12px; height: 72px; padding: 0 16px; }
 .sess-item:active { background: var(--row-held); }
@@ -237,20 +236,22 @@ input, textarea { font: inherit; color: inherit; }
 .sr-only {
   position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
 }
+.unread {
+  position: absolute; top: -4px; right: -4px; width: 12px; height: 12px; border-radius: 50%;
+  background: var(--accent); border: 1.5px solid var(--row);
+}
 .busy {
   position: absolute; right: -4px; bottom: -4px; width: 14px; height: 14px; border-radius: 50%;
   background: var(--accent); border: 2px solid var(--row);
 }
 .sess-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
-.sess-top { display: flex; align-items: baseline; gap: 8px; }
-/* The name and its folder: where the two do not fit whole on one line, the folder goes to a second, not shown. */
-.sess-names {
-  flex: 1 1 0; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px;
-  font-size: calc(17px * var(--text-scale)); height: 1lh; overflow: hidden;
+/* The name on a line of its own; under it, the folder it is in and when it last changed. */
+.sess-name {
+  font-size: calc(17px * var(--text-scale)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
-.sess-name { flex: 1 1 auto; min-width: 0; font-size: calc(17px * var(--text-scale)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sess-time { flex: none; font-size: calc(12px * var(--text-scale)); color: var(--muted); }
-.sess-preview { font-size: calc(14px * var(--text-scale)); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sess-sub { display: flex; align-items: baseline; gap: 8px; min-width: 0; font-size: calc(13px * var(--text-scale)); color: var(--muted); }
+.sess-dir { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sess-time { flex: none; margin-left: auto; font-size: calc(12px * var(--text-scale)); }
 .sess-hint { margin: 8px 16px 20px; font-size: calc(12px * var(--text-scale)); }
 
 /* sheet */
@@ -903,7 +904,6 @@ span.pill-part { display: inline-flex; align-items: center; }
 .sess-group small { font-weight: 400; color: var(--muted); }
 .sess-badge { flex: none; padding: 1px 6px; border-radius: 6px; font-size: calc(11px * var(--text-scale)); font-weight: 600; line-height: 1.5; }
 .sess-badge.waiting { color: var(--waiting); background: color-mix(in srgb, var(--waiting) 16%, transparent); }
-.sess-badge.unread { color: var(--accent-text); background: var(--accent); }
 .chat-bg { flex: none; align-self: stretch; border: 1px solid var(--border); border-radius: 12px; background: var(--surface-2); padding: 8px 12px; display: flex; align-items: flex-start; gap: 8px; font-size: calc(14px * var(--text-scale)); }
 .chat-bg details { flex: 1; min-width: 0; padding-top: 7px; }
 .chat-bg summary { color: var(--muted); }

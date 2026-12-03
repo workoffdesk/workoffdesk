@@ -7,7 +7,7 @@ import { MacItem } from '../components/MacItem';
 import { followMacRecent, keptMacRecent, macShown, shownHere } from '@workoffdesk/client/sessions/macRecent';
 import { NewSessionSheet } from '../components/NewSessionSheet';
 import { RenameSheet } from '../components/RenameSheet';
-import { listTime, sessionPreview, shortPath } from '@workoffdesk/client/model/format';
+import { listTime } from '@workoffdesk/client/model/format';
 import { folderBeside, listView } from '@workoffdesk/client/sessions/sessionListView';
 import { ACTION_PX, gestureOf, rowShift, staysOpen } from '@workoffdesk/client/sessions/rowSwipe';
 import { IconGear, IconHistory, IconPlus, IconSearch, IconChat, IconCode, IconTerminal } from '../icons';
@@ -35,7 +35,8 @@ function useMacSessions(sessions: TermSession[] | null): RecentConversation[] {
 
 // A row slides left under the finger to show its actions, as a long press shows them on the phone. Opening one
 // row closes the others; a tap on an open row closes it rather than opening the session. A past session is
-// drawn as a conversation on the Mac is, with no status: nothing runs in it.
+// drawn as a conversation on the Mac is, with no status: nothing runs in it. The name has the first line to
+// itself, to tell sessions apart by; what the session is doing is marked on its picture.
 function Row({ s, folder, open, current, unread, onOpen, actions }: { s: TermSession; folder: string | null; open: boolean; current: boolean; unread: boolean; onOpen: (open: boolean) => void; actions: Action[] }) {
   const to = `/m/${MACHINE}/s/${s.id}`;
   const status = isAgent(s.kind) && !s.past ? s.status : null;
@@ -110,19 +111,17 @@ function Row({ s, folder, open, current, unread, onOpen, actions }: { s: TermSes
           {s.kind === 'codex' ? <IconCode /> : isAgent(s.kind) ? <IconChat /> : <IconTerminal />}
           {status === 'waiting' && <span className="needs-you" />}
           {status === 'working' && <span className="busy" />}
+          {unread && status !== 'working' && status !== 'waiting' && <span className="unread" />}
         </span>
         <span className="sess-main">
-          <span className="sess-top">
+          <span className="sess-name">{s.title}</span>
+          <span className="sess-sub">
             {status === 'working' && <span className="sr-only">{t.status.working}</span>}
+            {unread && status !== 'working' && status !== 'waiting' && <span className="sr-only">{t.unread}</span>}
             {status === 'waiting' && <span className="sess-badge waiting">{t.needsYou}</span>}
-            {unread && status !== 'working' && status !== 'waiting' && <span className="sess-badge unread">{t.unread}</span>}
-            <span className="sess-names">
-              <span className="sess-name">{s.title}</span>
-              {folder && <span className="sess-dir">{folder}</span>}
-            </span>
+            {folder && <span className="sess-dir">{folder}</span>}
             <span className="sess-time">{listTime(s.lastActivity)}</span>
           </span>
-          <span className="sess-preview">{s.past ? s.lastReply || shortPath(s.cwd) : sessionPreview(s)}</span>
         </span>
       </a>
     </div>

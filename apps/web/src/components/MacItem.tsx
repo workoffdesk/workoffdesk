@@ -1,4 +1,4 @@
-import { dirName, listTime, shortPath } from '@workoffdesk/client/model/format';
+import { dirName, listTime } from '@workoffdesk/client/model/format';
 import { t } from '@workoffdesk/i18n';
 import { agentOf, type RecentConversation } from '../api';
 import { IconChat, IconCode } from '../icons';
@@ -11,8 +11,7 @@ const link = (to: string) => (e: React.MouseEvent) => {
 };
 
 // A Claude or Codex conversation on the Mac, opened to read before picking it up here. One still open in a
-// terminal there is drawn as a session here is, with what the agent does in it; the line under it is what was
-// said last.
+// terminal there is drawn as a session here is, with what the agent does in it.
 export function MacItem({ r, current }: { r: RecentConversation; current: boolean }) {
   const to = `/${agentOf(r)}/${r.sessionId}`;
   return (
@@ -23,17 +22,14 @@ export function MacItem({ r, current }: { r: RecentConversation; current: boolea
         {r.onMac?.status === 'busy' && <span className="busy" />}
       </span>
       <span className="sess-main">
-        <span className="sess-top">
+        <span className="sess-name">{r.title}</span>
+        <span className="sess-sub">
           {r.onMac?.status === 'busy' && <span className="sr-only">{t.status.working}</span>}
           {r.onMac?.status === 'waiting' && <span className="sess-badge waiting">{t.needsYou}</span>}
           {(r.onMac?.terminals ?? 0) > 1 && <span className="sess-badge waiting">{t.openInTerminals(r.onMac!.terminals)}</span>}
-          <span className="sess-names">
-            <span className="sess-name">{r.title}</span>
-            {r.cwd && <span className="sess-dir">{dirName(r.cwd)}</span>}
-          </span>
+          {r.cwd && <span className="sess-dir">{dirName(r.cwd)}</span>}
           <span className="sess-time">{listTime(r.lastActivity)}</span>
         </span>
-        <span className="sess-preview">{r.lastPrompt ?? shortPath(r.cwd ?? '')}</span>
       </span>
     </a>
   );

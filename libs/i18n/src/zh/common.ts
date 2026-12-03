@@ -17,7 +17,6 @@ export const common: typeof en = {
     ended: '已结束',
     compacting: '压缩中',
   },
-  previewStarting: '启动中…',
   compactingContext: '正在压缩上下文…',
 
   close: '关闭',

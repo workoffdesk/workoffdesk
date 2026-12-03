@@ -5,12 +5,12 @@ English · [简体中文](usage.zh-CN.md)
 ## The session list
 
 After you sign in, the sessions running on the Mac are listed like a chat list: each row has the session's
-name, when it last changed, and what Claude said last. Sessions are grouped by project: a git repository
+name on a line of its own, and under it the folder it is in and when it last changed. Sessions are grouped by project: a git repository
 with all its worktrees is one project, under its main folder's name, and a row in a worktree or a folder inside
-it names that folder beside the session's name; a folder outside git is a project of its own. With one project
+it names that folder under the session's name; a folder outside git is a project of its own. With one project
 there is no heading. **Settings → Session list → Not grouped** lists them all in one, each row naming its
-project; each phone or browser keeps its own choice. A dot on a row's picture says Claude is at
-work, the row still showing what it said last; a badge says **Needs you** when it waits for you, and **Unread** when it has said something you have not opened.
+project; each phone or browser keeps its own choice. A dot at the foot of a row's picture says Claude is
+at work; a red one at its top says it waits for you, with **Needs you** under the name, and a blue one there that it has said something you have not opened.
 The search box at the foot filters by name or folder.
 
 A session is named after its conversation: the title Claude Code or Codex gives it, which follows what the

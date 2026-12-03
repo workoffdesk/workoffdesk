@@ -177,7 +177,7 @@ test.describe('the session list', () => {
     });
   });
 
-  test('reads like a chat list: what Claude said last, when, and who needs you', async ({ page }) => {
+  test('reads like a chat list: the name on a line of its own, its folder and time under it, and on its picture who needs you', async ({ page }) => {
     await login(page);
     await clearSessions(page);
     await page.reload();
@@ -202,21 +202,33 @@ test.describe('the session list', () => {
 
     const rows = page.getByTestId('session-card');
     await expect(rows).toHaveCount(3);
-    const said = rows.filter({ hasText: '改好了，圆角 8px，测试全绿。' });
-    await expect(said).toHaveCount(1);
-    await expect(said.locator('.sess-time')).toHaveText(/^\d{2}:\d{2}$/);
-    await expect(said.locator('.needs-you, .busy')).toHaveCount(0);
+    const said = page.locator(`[data-testid="session-card"][href$="/s/${done.id}"]`);
+    // The name has its line to itself; what Claude said is not in the list, which is for telling sessions apart.
+    await expect(said.locator('.sess-name')).toHaveCount(1);
+    await expect(said).not.toContainText('改好了');
+    await expect(said.locator('.sess-sub .sess-time')).toHaveText(/^\d{2}:\d{2}$/);
+    await expect(said.locator('.needs-you, .busy, .unread')).toHaveCount(0);
 
     // What a session is doing shows as it changes, without reloading.
     await hook(busy.id, 'UserPromptSubmit');
     const working = rows.filter({ has: page.locator('.busy') });
     await expect(working).toHaveCount(1);
     await expect(working.locator('.sess-badge')).toHaveCount(0);
-    await expect(working.locator('.needs-you')).toHaveCount(0);
+    await expect(working.locator('.needs-you, .unread')).toHaveCount(0);
     await hook(busy.id, 'Notification');
     const asking = rows.filter({ hasText: '等你确认' });
     await expect(asking.locator('.needs-you')).toBeVisible();
     await expect(asking.locator('.busy')).toHaveCount(0);
+    // Said under the name, not before it.
+    await expect(asking.locator('.sess-sub .sess-badge')).toHaveText('等你确认');
+    // One with something not yet looked at here: a dot on its picture, the name left whole.
+    await page.evaluate((id) => localStorage.setItem('workoffdesk.seen', JSON.stringify({ ...JSON.parse(localStorage.getItem('workoffdesk.seen') ?? '{}'), [id]: 0 })), done.id);
+    await page.reload();
+    const fresh = rows.filter({ has: page.locator('.avatar .unread') });
+    await expect(fresh).toHaveCount(1);
+    await expect(fresh.locator('.sess-badge')).toHaveCount(0);
+    // Said in words only to a screen reader.
+    await expect(fresh.locator('.sr-only')).toHaveText('未读');
     await shot(page, '23-list');
 
     // Search by name or folder.

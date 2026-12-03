@@ -84,21 +84,17 @@ const ruleOf = (selector: string) => {
 };
 
 describe("a session row's name and folder", () => {
-  // A folder cut to a few letters names nothing and takes the name's room: where the two do not fit whole on
-  // one line, the folder goes to a second line, which is not shown.
-  it('shows the folder whole beside the name, or not at all', () => {
-    const both = ruleOf('.sess-names');
-    expect(both['flex-wrap']).toBe('wrap');
-    expect(both.overflow).toBe('hidden');
-    expect(both.height).toBe('1lh');
-    const folder = ruleOf('.sess-dir');
-    expect(folder.flex, 'the folder is never squeezed').toBe('none');
-    expect(folder['max-width'], 'nor cut short').toBeUndefined();
+  // The name is what sessions are told apart by: it has the first line to itself, and the folder and time go
+  // under it, the folder cut short before the time is.
+  it('gives the name a line of its own', () => {
+    const name = ruleOf('.sess-name');
+    expect(name['white-space']).toBe('nowrap');
+    expect(name['text-overflow']).toBe('ellipsis');
+    expect(name.flex, 'not shared with anything beside it').toBeUndefined();
   });
 
-  it('gives the name the line once the folder is off it', () => {
-    const name = ruleOf('.sess-name');
-    expect(name.flex).toBe('1 1 auto');
-    expect(name['min-width']).toBe('0');
+  it('cuts the folder short before the time under it', () => {
+    expect(ruleOf('.sess-dir')).toMatchObject({ 'min-width': '0', 'text-overflow': 'ellipsis' });
+    expect(ruleOf('.sess-time')).toMatchObject({ flex: 'none', 'margin-left': 'auto' });
   });
 });

@@ -1,5 +1,5 @@
 import { afterAll, describe, expect, it, vi } from 'vitest';
-import { clock, dirName, duration, listTime, ownName, sessionPreview, shortPath, statusLabel, timeAgo } from '../../src/model/format';
+import { clock, dirName, duration, listTime, ownName, shortPath, statusLabel, timeAgo } from '../../src/model/format';
 
 // The format module as a phone that puts these languages first loads it.
 async function formatFor(languages: string[]) {
@@ -40,24 +40,6 @@ describe('listTime', () => {
     const { listTime: inIt } = await formatFor(languages);
     const days = [at(2026, 9, 3, 15, 57), at(2026, 9, 2, 23, 59), at(2026, 8, 28, 9, 0), at(2026, 8, 26, 9, 0), at(2025, 11, 31, 9, 0)];
     expect(days.map((d) => inIt(d, now))).toEqual(expected);
-  });
-});
-
-describe('sessionPreview', () => {
-  const claude = (status: 'working' | 'waiting' | 'idle' | 'ended' | 'compacting', lastReply: string | null = '改好了。') =>
-    ({ kind: 'claude' as const, status, cwd: '/Users/me/p', lastReply });
-
-  it.each([
-    ['what Claude said last, while it waits for nothing', claude('idle'), '改好了。'],
-    ['what Claude said last, while it is at work again: the dot on the row says it is', claude('working'), '改好了。'],
-    ['the folder, while Claude is at work before it has said anything', claude('working', null), '~/p'],
-    ['that Claude is compacting its conversation, which holds what is sent', claude('compacting'), 'Compacting context…'],
-    ['that Claude waits on an answer', claude('waiting'), 'Needs you'],
-    ['that the session has ended', claude('ended'), 'Ended'],
-    ['the folder, before Claude has said anything', claude('idle', null), '~/p'],
-    ['the folder, for a shell', { kind: 'shell' as const, status: null, cwd: '/Users/me/p', lastReply: null }, '~/p'],
-  ])('shows %s', (_, s, expected) => {
-    expect(sessionPreview(s)).toBe(expected);
   });
 });
 

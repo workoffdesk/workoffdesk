@@ -66,16 +66,6 @@ export function dayTitle(ms: number, now = Date.now()): string {
   return DATE.format(at);
 }
 
-// The line under a session's name: what Claude is doing when that is news, else what it said last,
-// else where the session is. That it is at work the dot on the row says, with what it said last kept in view.
-export function sessionPreview(s: { kind: SessionKind; status: keyof typeof STATUS_LABEL | null; cwd: string; lastReply?: string | null }): string {
-  const agent = isAgent(s.kind);
-  if (agent && s.status === 'starting') return t.previewStarting;
-  if (agent && s.status === 'compacting') return t.compactingContext;
-  if (agent && (s.status === 'waiting' || s.status === 'ended')) return STATUS_LABEL[s.status];
-  return s.lastReply || shortPath(s.cwd);
-}
-
 // How long something took, to the second.
 export function duration(ms: number): string {
   const s = Math.max(0, Math.floor(ms / 1000));

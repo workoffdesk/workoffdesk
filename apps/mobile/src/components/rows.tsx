@@ -1,5 +1,5 @@
 import { agentOf, isAgent, type RecentConversation, type TermSession } from '@workoffdesk/client/base/api';
-import { dirName, listTime, sessionPreview, shortPath } from '@workoffdesk/client/model/format';
+import { dirName, listTime } from '@workoffdesk/client/model/format';
 import { t } from '@workoffdesk/i18n';
 import { router, usePathname } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
@@ -16,7 +16,8 @@ export type RowAction = { label: string; run: () => void; destructive?: boolean;
 // A session here. It slides left to show its actions, as on the web, and a long press opens them in a sheet;
 // VoiceOver has them as its actions. open: whether it is the one row the list has open; a tap on an open row
 // shuts it rather than opening the session. A past one is drawn as a conversation on the Mac is, with no status:
-// nothing runs in it. current: the one open beside the list, drawn as held.
+// nothing runs in it. current: the one open beside the list, drawn as held. The name has the first line to
+// itself, to tell sessions apart by; what the session is doing is marked on its picture.
 type OpenRow = { open: boolean; setOpen: Dispatch<SetStateAction<string | null>>; holdScroll: () => () => void };
 export function Row({ s, folder, unread, current, theme, actions, open, setOpen, holdScroll }: { s: TermSession; folder: string | null; unread: boolean; current: boolean; theme: Theme; actions: RowAction[] } & OpenRow) {
   const st = useMemo(() => rowStyles(theme), [theme]);
@@ -37,7 +38,7 @@ export function Row({ s, folder, unread, current, theme, actions, open, setOpen,
         testID="session-card"
         accessibilityRole="button"
         accessibilityState={{ selected: current }}
-        accessibilityValue={status === 'working' ? { text: t.status.working } : undefined}
+        accessibilityValue={status === 'working' ? { text: t.status.working } : unread && status !== 'waiting' ? { text: t.unread } : undefined}
         onPress={() => (open ? setOpen(null) : openSessionOverList(routerStack(() => here), s.id))}
         onLongPress={hold}
         accessibilityActions={actions.map((a, i) => ({ name: String(i), label: a.label }))}
@@ -50,18 +51,16 @@ export function Row({ s, folder, unread, current, theme, actions, open, setOpen,
             tintColor="#fff"
             size={s.kind === 'codex' ? 22 : 26}
           />
-          {status === 'waiting' && <View style={[st.needsYou, { borderColor: row }]} />}
+          {status === 'waiting' && <View style={[st.corner, { borderColor: row, backgroundColor: c.needsYou }]} />}
           {status === 'working' && <View style={[st.busy, { borderColor: row, backgroundColor: c.accent }]} />}
+          {unread && status !== 'working' && status !== 'waiting' && <View style={[st.corner, { borderColor: row, backgroundColor: c.accent }]} />}
         </View>
         <View style={st.main}>
-          <View style={st.top}>
+          <Text style={st.name} numberOfLines={1}>
+            {s.title}
+          </Text>
+          <View style={st.sub}>
             {status === 'waiting' && <Text style={[st.badge, { color: c.waiting, backgroundColor: tint(c.waiting, 16) }]}>{t.needsYou}</Text>}
-            {unread && status !== 'working' && status !== 'waiting' && (
-              <Text style={[st.badge, { color: c.accentText, backgroundColor: c.accent }]}>{t.unread}</Text>
-            )}
-            <Text style={st.name} numberOfLines={1}>
-              {s.title}
-            </Text>
             {!!folder && (
               <Text style={st.dir} numberOfLines={1}>
                 {folder}
@@ -69,9 +68,6 @@ export function Row({ s, folder, unread, current, theme, actions, open, setOpen,
             )}
             <Text style={st.time}>{listTime(s.lastActivity)}</Text>
           </View>
-          <Text style={st.preview} numberOfLines={1}>
-            {s.past ? s.lastReply || shortPath(s.cwd) : sessionPreview(s)}
-          </Text>
         </View>
       </Pressable>
     </SwipeRow>
@@ -79,8 +75,7 @@ export function Row({ s, folder, unread, current, theme, actions, open, setOpen,
 }
 
 // A Claude or Codex conversation on the Mac, opened to read before picking it up here. One still open in a
-// terminal there is drawn as a session here is, with what the agent does in it; the line under it is what was
-// said last.
+// terminal there is drawn as a session here is, with what the agent does in it.
 export function MacRow({ r, current = false, theme }: { r: RecentConversation; current?: boolean; theme: Theme }) {
   const st = useMemo(() => rowStyles(theme), [theme]);
   const { c } = theme;
@@ -97,16 +92,16 @@ export function MacRow({ r, current = false, theme }: { r: RecentConversation; c
     >
       <View style={[st.avatar, !status && st.macAvatar, { backgroundColor: codex ? c.codex : c.claude }]}>
         <SymbolView name={codex ? 'chevron.left.forwardslash.chevron.right' : 'bubble.left'} tintColor="#fff" size={codex ? 22 : 26} />
-        {status === 'waiting' && <View style={[st.needsYou, { borderColor: c.row }]} />}
+        {status === 'waiting' && <View style={[st.corner, { borderColor: c.row, backgroundColor: c.needsYou }]} />}
         {status === 'busy' && <View style={[st.busy, { borderColor: c.row, backgroundColor: c.accent }]} />}
       </View>
       <View style={st.main}>
-        <View style={st.top}>
+        <Text style={st.name} numberOfLines={1}>
+          {r.title}
+        </Text>
+        <View style={st.sub}>
           {status === 'waiting' && <Text style={[st.badge, { color: c.waiting, backgroundColor: tint(c.waiting, 16) }]}>{t.needsYou}</Text>}
           {terminals > 1 && <Text style={[st.badge, { color: c.danger, backgroundColor: tint(c.danger, 16) }]}>{t.openInTerminals(terminals)}</Text>}
-          <Text style={st.name} numberOfLines={1}>
-            {r.title}
-          </Text>
           {!!r.cwd && (
             <Text style={st.dir} numberOfLines={1}>
               {dirName(r.cwd)}
@@ -114,9 +109,6 @@ export function MacRow({ r, current = false, theme }: { r: RecentConversation; c
           )}
           <Text style={st.time}>{listTime(r.lastActivity)}</Text>
         </View>
-        <Text style={st.preview} numberOfLines={1}>
-          {r.lastPrompt ?? shortPath(r.cwd ?? '')}
-        </Text>
       </View>
     </Pressable>
   );
@@ -127,15 +119,15 @@ export const rowStyles = ({ c, fs }: Theme) =>
     item: { flexDirection: 'row', alignItems: 'center', gap: 12, height: 72, paddingHorizontal: 16, backgroundColor: c.row },
     avatar: { width: 48, height: 48, borderRadius: 6, alignItems: 'center', justifyContent: 'center' },
     macAvatar: { opacity: 0.55 },
-    needsYou: { position: 'absolute', top: -4, right: -4, width: 12, height: 12, borderRadius: 6, backgroundColor: c.needsYou, borderWidth: 1.5 },
+    // Needs you, or something not yet looked at: the two are never at once.
+    corner: { position: 'absolute', top: -4, right: -4, width: 12, height: 12, borderRadius: 6, borderWidth: 1.5 },
     busy: { position: 'absolute', right: -4, bottom: -4, width: 14, height: 14, borderRadius: 7, borderWidth: 2 },
     main: { flex: 1, minWidth: 0, gap: 3 },
-    top: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+    sub: { flexDirection: 'row', alignItems: 'center', gap: 8 },
     badge: { fontSize: fs(11), fontWeight: '600', paddingVertical: 1, paddingHorizontal: 6, borderRadius: 6, overflow: 'hidden' },
-    name: { flex: 1, minWidth: 0, fontSize: fs(17), color: c.text },
-    dir: { flexShrink: 1, maxWidth: '40%', fontSize: fs(13), color: c.muted },
-    time: { fontSize: fs(12), color: c.muted },
-    preview: { fontSize: fs(14), color: c.muted },
+    name: { fontSize: fs(17), color: c.text },
+    dir: { flexShrink: 1, minWidth: 0, fontSize: fs(13), color: c.muted },
+    time: { marginLeft: 'auto', fontSize: fs(12), color: c.muted },
     rule: { height: StyleSheet.hairlineWidth, backgroundColor: c.border, marginLeft: 76 },
     group: { fontSize: fs(15), fontWeight: '600', color: c.text, paddingTop: 18, paddingBottom: 6, paddingHorizontal: 16, backgroundColor: c.bg },
     groupCount: { fontWeight: '400', color: c.muted },
