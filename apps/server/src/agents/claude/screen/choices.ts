@@ -7,6 +7,8 @@
 // (Next while more questions follow) under the options, which sends them with Enter. The arrows reach it
 // as though it were one more option, so a cursor on it is `options.length`.
 
+import { isPromptTop } from './promptBox.js';
+
 // typed: the option is a text field for an answer of one's own, as Claude's questions end with.
 // ticked and submit are there only for a question that takes several answers.
 export type Choices = {
@@ -112,7 +114,7 @@ export function parseChoices(screen: string): Choices | null {
 
 // The line being typed at Claude's prompt: ❯ at the edge, right under the prompt's rule.
 function isPromptLine(lines: string[], i: number): boolean {
-  return lines[i].startsWith('❯') && i > 0 && /^─{10,}/.test(lines[i - 1]);
+  return lines[i].startsWith('❯') && i > 0 && isPromptTop(lines[i - 1]);
 }
 
 // The messages /rewind offers to go back to before, one option each; undefined when /rewind is not up.

@@ -3,6 +3,7 @@
 // Its top edge is a row of ▔ (other text may share that row) or a plain rule; taller than the screen, that
 // edge has scrolled into `above`, the scrollback just above the screen. Its key hint is the last block.
 import { parseChoices } from './choices.js';
+import { isPromptTop } from './promptBox.js';
 
 // title: Claude Code's heading for it, or a name of HEADINGS'; '' when it is not known what the dialog is. usage: the plan's percentages used, on /usage,
 // null for a line the screen does not reach.
@@ -21,8 +22,7 @@ export type Panel = {
 };
 
 const RULE = /^─{10,}$/;
-// The prompt: a rule, maybe with a label on it, over the line being typed (❯, or ! in shell mode).
-const PROMPT_TOP = /^─{10,}/;
+// The line being typed at the prompt: ❯, or ! in shell mode.
 const PROMPT_LINE = /^[❯!]/;
 const EDGE = '▔';
 // The settings dialog /config, /usage and /status open, whichever tab it is on.
@@ -44,7 +44,7 @@ export function parsePanel(screen: string, above = ''): Panel | null {
   let shown = screen.split('\n').map((l) => l.trimEnd());
   // A dialog opened while Claude works stands above the prompt rather than in its place: what is above
   // the prompt is a dialog only when its key hint is the last thing there.
-  const prompt = shown.findIndex((l, i) => i > 0 && PROMPT_TOP.test(shown[i - 1].trim()) && PROMPT_LINE.test(l));
+  const prompt = shown.findIndex((l, i) => i > 0 && isPromptTop(shown[i - 1].trim()) && PROMPT_LINE.test(l));
   if (prompt > 0) {
     shown = shown.slice(0, prompt - 1);
     while (shown.length && !shown[shown.length - 1]) shown.pop();

@@ -14,6 +14,11 @@ describe('typedOn', () => {
     expect(typedOn(IDLE, '\x1b[39m❯\u00a0\n')).toBeNull();
   });
 
+  it("finds text typed at a prompt whose rule has the session's name on it", () => {
+    const named = screenOf('idle-named-prompt').replace('❯\u00a0\n', '❯\u00a0half a thought\n');
+    expect(typedOn(named, '\x1b[39m❯\u00a0half a thought\n')).toBe('half a thought');
+  });
+
   it('finds text typed there', () => {
     expect(typedOn(withPrompt('half a thought'), '\x1b[39m❯\u00a0half a thought\n')).toBe('half a thought');
   });

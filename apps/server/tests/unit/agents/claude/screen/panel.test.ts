@@ -59,7 +59,7 @@ describe('parsePanel', () => {
     expect(p.body).not.toContain('Select model');
   });
 
-  it.each(['idle-input', 'idle-after-answer', 'idle-after-panels', 'idle-after-usage'])(
+  it.each(['idle-input', 'idle-after-answer', 'idle-after-panels', 'idle-after-usage', 'idle-named-prompt'])(
     'sees no panel while the prompt is out: %s',
     (name) => expect(parsePanel(screen(name))).toBeNull(),
   );

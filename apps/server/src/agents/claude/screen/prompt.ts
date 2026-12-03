@@ -1,5 +1,7 @@
 // What Claude Code shows at its prompt besides what is typed there.
 
+import { isPromptTop } from './promptBox.js';
+
 // After Claude answers it may offer what the user is likely to say next, dimmed at the empty prompt; what
 // is typed there is not dimmed.
 // eslint-disable-next-line no-control-regex -- the dimming is an escape sequence
@@ -49,7 +51,7 @@ function allDimmed(promptLine: string): boolean {
 
 export function typedOn(screen: string, styled: string): string | null {
   const lines = screen.replace(/\n+$/, '').split('\n');
-  const at = lines.findLastIndex((l, i) => l.startsWith('❯') && i > 0 && /^─{10,}/.test(lines[i - 1]));
+  const at = lines.findLastIndex((l, i) => l.startsWith('❯') && i > 0 && isPromptTop(lines[i - 1]));
   const typed = at < 0 ? '' : lines[at].slice(1).replace(/\u00a0/g, ' ').trim();
   if (!typed) return null;
   const promptLine = styled.split('\n').findLast((l) => l.includes('❯'));

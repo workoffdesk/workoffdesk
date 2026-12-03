@@ -9,6 +9,11 @@ const prompt = (above: string[]) => [...above, RULE, '❯ ', RULE, '  Alice  Opu
 // compacting is a real /compact on Claude Code 2.1.289 (2026-10-04): the spinner with a tip under it, and an
 // earlier "Baked for" spinner further up.
 describe('isCompacting', () => {
+  it("sees the spinner above a prompt whose rule has the session's name on it", () => {
+    const named = screen('idle-named-prompt').replace(/^.*outcome\.$/m, '✻ Compacting conversation… (12s)');
+    expect(isCompacting(named)).toBe(true);
+  });
+
   it('sees the compaction spinner just above the prompt', () => {
     expect(isCompacting(screen('compacting'))).toBe(true);
   });
