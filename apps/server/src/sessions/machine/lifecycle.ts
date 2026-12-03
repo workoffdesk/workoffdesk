@@ -40,7 +40,9 @@ export class Lifecycle {
     private readonly s: MachineState,
     private readonly d: MachineDeps,
     private readonly p: Parts,
-  ) {}
+  ) {
+    this.readLostPast();
+  }
 
   async createSession(spec: CreateSpec): Promise<TermSession> {
     if (spec.kind !== 'shell' && spec.resumeId !== undefined && !UUID.test(spec.resumeId)) {
@@ -164,21 +166,21 @@ export class Lifecycle {
     return here ? this.revive(id, codex) : this.startSession(codex, id);
   }
 
-  // A past session started again in place, going on with its conversation: the same id, name and journal. A name
+  // A past Claude session whose journal lost its conversation reads it again, as the transcript has it.
+  private readLostPast(): void {
+    for (const [id, meta] of Object.entries(this.d.store.get().past)) {
+      if (meta.claudeSessionId && !this.d.journal.hasConversation(id)) void this.d.journal.ingest(id, meta.claudeSessionId);
+    }
+  }
+
+  // A past session started again in place, going on with its conversation: the same id, name, pin and journal. A name
   // given it while it was past is given its agent's conversation too.
   private async revive(id: string, spec: CreateSpec): Promise<TermSession> {
-    const was = this.d.store.get().past[id]!;
-    const started = await this.startSession(spec, id);
-    this.d.store.update((st) => {
-      delete st.past[id];
-      const now = st.sessions[id];
-      if (!now) return;
-      const { title, named, customTitle, aiTitle, createdAt, pinned } = was;
-      Object.assign(now, { title, named, customTitle, aiTitle, createdAt, pinned });
-      if (named && (spec.kind === 'claude' && spec.resumeId ? this.claudeName(spec.resumeId) : null) !== title) now.naming = title;
-    });
+    const { title, named, customTitle, aiTitle, createdAt, pinned } = this.d.store.get().past[id]!;
+    const naming = named && (spec.kind === 'claude' && spec.resumeId ? this.claudeName(spec.resumeId) : null) !== title ? title : undefined;
+    const started = await this.startSession(spec, id, { title, named, customTitle, aiTitle, createdAt, pinned, naming });
     this.p.naming.watch();
-    return (await this.p.sessions.listSessions()).find((s) => s.id === id) ?? started;
+    return started;
   }
 
   private codexWhere(threadId: string): Promise<CodexOnMac | null> {
@@ -212,13 +214,14 @@ export class Lifecycle {
     return this.p.takeOvers.waiting(sid) || this.s.resuming.has(sid);
   }
 
-  private async startSession(spec: CreateSpec, id: string): Promise<TermSession> {
+  // kept: what a past session brought back keeps of itself.
+  private async startSession(spec: CreateSpec, id: string, kept?: Partial<SessionMeta>): Promise<TermSession> {
     const cwd = spec.cwd ? expandHome(spec.cwd, homedir()) : homedir();
     if (!isDir(cwd)) throw folderGone(cwd);
     // A conversation gone on with keeps the name given it here; what it is called there comes from it.
     const resumed = spec.kind !== 'shell' && spec.resumeId;
     const given = resumed ? ((spec.kind === 'claude' && this.claudeName(resumed)) || undefined) : spec.title;
-    const meta: SessionMeta = { title: sessionTitle(given, cwd), named: !!nameLine(given), kind: spec.kind, cwd, createdAt: Date.now() };
+    const meta: SessionMeta = { title: sessionTitle(given, cwd), named: !!nameLine(given), kind: spec.kind, cwd, createdAt: Date.now(), ...kept };
     // Claude is started with it; Codex's thread is named once it is known.
     if (spec.kind === 'codex' && meta.named) meta.naming = meta.title;
     let command: string | undefined;
@@ -236,7 +239,9 @@ export class Lifecycle {
       if (spec.env) meta.terminal = true;
     }
     await this.d.tmux.newSession(tmuxName(id), { cwd, command, env: this.sessionEnv(id, spec.kind === 'claude' ? spec.env : undefined), size: CHAT_SIZE });
+    // An id is running or past, never both: a session ending may find it at any moment.
     this.d.store.update((st) => {
+      delete st.past[id];
       st.sessions[id] = meta;
     });
     // Until the agent says it has started, what is sent waits, rather than going to a shell still starting it.

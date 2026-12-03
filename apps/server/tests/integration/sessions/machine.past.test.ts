@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import type { LocalMachine } from '../../../src/sessions/machine.js';
@@ -47,6 +47,48 @@ describe('a session that leaves tmux', () => {
     m.closeJournal();
     const after = restarted(store, { claudeArgs: RUNS });
     expect(await listed(after, s.id)).toMatchObject({ past: true });
+    expect(items(after, s.id)).toHaveLength(1);
+    after.closeJournal();
+  });
+
+  it('keeps its conversation, name and pin when tmux loses it while it is being gone on with', async () => {
+    const { m, s } = await withConversation(['one', 'two']);
+    await m.killSession(s.id);
+    await m.renameSession(s.id, 'Kept name');
+    await m.pinSession(s.id, true);
+    const at = (await listed(m, s.id))?.pinned;
+    expect(at, 'precondition: pinned while past').toEqual(expect.any(Number));
+    const newSession = tmux.newSession.bind(tmux);
+    tmux.newSession = async (name, o) => {
+      await newSession(name, o);
+      await tmux.killSession(name);
+    };
+    try {
+      await m.continueSession(s.id).catch(() => {});
+    } finally {
+      tmux.newSession = newSession;
+    }
+    expect(await listed(m, s.id)).toMatchObject({ past: true, title: 'Kept name', pinned: at });
+    expect(items(m, s.id)).toHaveLength(2);
+  });
+
+  it('reads its conversation again, once the server starts, when its journal has none of it', async () => {
+    const { m, s, store, projects } = await withConversation(['one', 'two']);
+    await m.killSession(s.id);
+    m.journal.drop(s.id);
+    m.closeJournal();
+    const after = restarted(store, { claudeArgs: RUNS, claudeProjectsRoot: projects });
+    expect(await until(() => items(after, s.id).length === 2)).toBe(true);
+    after.closeJournal();
+  });
+
+  it('takes nothing said in its conversation after it ended, once the server starts', async () => {
+    const { m, s, store, projects, file } = await withConversation(['one']);
+    await m.killSession(s.id);
+    appendFileSync(file, `${said('said in a terminal since', '00000000-0000-4000-8000-000000000009')}\n`);
+    m.closeJournal();
+    const after = restarted(store, { claudeArgs: RUNS, claudeProjectsRoot: projects });
+    await new Promise((r) => setTimeout(r, 500));
     expect(items(after, s.id)).toHaveLength(1);
     after.closeJournal();
   });

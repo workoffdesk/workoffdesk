@@ -199,6 +199,11 @@ export class Journal {
     return () => this.headListeners.delete(cb);
   }
 
+  // Whether the journal has a conversation of the session's at all.
+  hasConversation(id: string): boolean {
+    return !!this.db.session(id)?.conv;
+  }
+
   // How many items of what was said the session has.
   itemCount(id: string): number {
     return this.db.itemCount(id);

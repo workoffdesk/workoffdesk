@@ -61,7 +61,7 @@ export function machineSetup(name: string) {
     return { m, store };
   };
   // Made again on the same store and journal, the way the server starts after a restart.
-  const restarted = (store: Store, o: { claudeBin?: string; claudeArgs?: string[]; claudeAccounts?: ClaudeAccounts } = {}) =>
+  const restarted = (store: Store, o: { claudeBin?: string; claudeArgs?: string[]; claudeAccounts?: ClaudeAccounts; claudeProjectsRoot?: string } = {}) =>
     new LocalMachine({ tmux, store, claudeSettingsPath: '/dev/null', shell: '/bin/sh', journal: journalOf(store), ...o });
 
   // Processes left with no parent, running in this file's folder: what a test started that outlived its tmux.
