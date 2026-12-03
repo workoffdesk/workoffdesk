@@ -160,17 +160,24 @@ export async function readChatBefore(
 }
 
 const REPLY_TAIL = 256 * 1024;
+const REPLY_MOST = 2 * 1024 * 1024;
 const REPLY_CHARS = 120;
 
 // What a list shows of a conversation, from the end of its transcript. reply: what Claude said last, or the
 // error its turn ended in, as a line of plain words (the Markdown it writes in is dropped). at: when the last
-// thing in it happened. Each null when nothing is there.
-export async function lastSaid(path: string, tail = REPLY_TAIL): Promise<{ reply: string | null; at: number | null }> {
+// thing in it happened. Each null when nothing is there. The end is read, `tail` of it, then four times as much
+// while what Claude said is not in it, up to `most`.
+export async function lastSaid(path: string, tail = REPLY_TAIL, most = REPLY_MOST): Promise<{ reply: string | null; at: number | null }> {
   const size = (await stat(path)).size;
   const { items } = await readChat(path, Math.max(0, size - tail));
   const dated = items.findLast((i) => 'at' in i && i.at);
   const at = dated && 'at' in dated && dated.at ? Date.parse(dated.at) : NaN;
-  return { reply: replyOf(items), at: Number.isFinite(at) ? at : null };
+  let reply = replyOf(items);
+  for (let read = tail; reply === null && read < Math.min(size, most); ) {
+    read = Math.min(read * 4, most);
+    reply = replyOf((await readChat(path, Math.max(0, size - read))).items);
+  }
+  return { reply, at: Number.isFinite(at) ? at : null };
 }
 
 function replyOf(items: ChatItem[]): string | null {

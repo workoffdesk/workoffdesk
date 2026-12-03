@@ -281,7 +281,19 @@ describe('lastSaid', () => {
   it('reads only the end of a long transcript, stepping over the line it starts in the middle of', async () => {
     const p = file(assistant({ type: 'text', text: '很早以前' }), user('x'.repeat(400_000)), assistant({ type: 'text', text: '最新的话' }));
     expect((await lastSaid(p, 64 * 1024)).reply).toBe('最新的话');
-    expect((await lastSaid(file(assistant({ type: 'text', text: '很早以前' }), user('x'.repeat(400_000))), 64 * 1024)).reply).toBeNull();
+  });
+
+  // While Claude works, the end of its transcript can be all commands and their output.
+  it('reads further back for what Claude said when the end of the transcript holds only its work', async () => {
+    const working = (bytes: number) =>
+      Array.from({ length: Math.ceil(bytes / 100_000) }, (_, i) => [
+        assistant({ type: 'tool_use', id: `t${i}`, name: 'Bash', input: { command: 'build' } }),
+        user([{ type: 'tool_result', tool_use_id: `t${i}`, content: 'x'.repeat(100_000) }]),
+      ]).flat();
+    const p = file(user('改一下'), assistant({ type: 'text', text: '先出包。' }), ...working(500_000));
+    expect((await lastSaid(p, 64 * 1024, 1024 * 1024)).reply).toBe('先出包。');
+    const far = file(assistant({ type: 'text', text: '很早以前' }), ...working(2_000_000));
+    expect((await lastSaid(far, 64 * 1024, 1536 * 1024)).reply).toBeNull();
   });
 
   it('tells when the last thing in the conversation happened, a step of Claude\'s work or a prompt', async () => {

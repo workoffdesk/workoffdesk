@@ -4,7 +4,7 @@ import { leaveSession } from '@workoffdesk/client/sessions/leave';
 import { pinAction } from '@workoffdesk/client/sessions/pin';
 import { ActionSheet, type Action } from '../components/ActionSheet';
 import { MacItem } from '../components/MacItem';
-import { followMacRecent, keptMacRecent, macShown } from '@workoffdesk/client/sessions/macRecent';
+import { followMacRecent, keptMacRecent, macShown, shownHere } from '@workoffdesk/client/sessions/macRecent';
 import { NewSessionSheet } from '../components/NewSessionSheet';
 import { RenameSheet } from '../components/RenameSheet';
 import { listTime, sessionPreview, shortPath } from '@workoffdesk/client/model/format';
@@ -139,7 +139,7 @@ export function Sessions({ current }: { current?: string } = {}) {
   const [deleting, setDeleting] = useState<TermSession | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const { grouping } = useGrouping(groupingChoice);
-  const { sorted, shown, groups } = listView(sessions, query, grouping);
+  const { sorted, shown, groups } = listView(sessions && shownHere(sessions, mac), query, grouping);
   const unread = sorted ? seen.unreadOf(sorted) : new Set<string>();
   const leave = (s: TermSession) => {
     setProblem(null);

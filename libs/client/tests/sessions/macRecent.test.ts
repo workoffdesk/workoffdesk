@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { RecentConversation } from '../../src/base/api';
-import { followMacRecent, keptConversation, keptMacRecent, MAC_KEY, MAC_RECENT_MS, MAC_SHOWN, macShown, notGoneOnHere } from '../../src/sessions/macRecent';
+import { followMacRecent, keptConversation, keptMacRecent, MAC_KEY, MAC_RECENT_MS, MAC_SHOWN, macShown, notGoneOnHere, shownHere } from '../../src/sessions/macRecent';
 import { aSession, brokenStorage, fakeVisibility, memoryStorage } from '../helpers/fakes';
 
 const NOW = Date.UTC(2026, 9, 5, 12);
@@ -44,6 +44,33 @@ describe('macShown', () => {
     const shown = macShown(all, NOW);
     expect(shown).toHaveLength(MAC_SHOWN);
     expect(shown[0].sessionId).toBe('s0');
+  });
+});
+
+// A conversation open in a terminal on the Mac is listed among the Mac's, where it is taken over, however long ago
+// it began and however many others there are.
+describe('a conversation open in a terminal on the Mac', () => {
+  const open = (over: Partial<RecentConversation> = {}) => r({ onMac: { status: 'idle', terminals: 1 }, ...over });
+
+  it('is shown among the Mac\'s however old it is', () => {
+    expect(macShown([open({ sessionId: 'old', lastActivity: NOW - MAC_RECENT_MS - 1 })], NOW).map((x) => x.sessionId)).toEqual(['old']);
+  });
+
+  it('is shown among the Mac\'s past the most shown', () => {
+    const all = [...Array.from({ length: MAC_SHOWN }, (_, i) => r({ sessionId: `s${i}` })), open({ sessionId: 'last' })];
+    expect(macShown(all, NOW).map((x) => x.sessionId)).toContain('last');
+  });
+
+  it('is not listed again as an ended session here', () => {
+    const here = [aSession({ id: 'ended', claudeSessionId: 'c-ended', past: true }), aSession({ id: 'gone', claudeSessionId: 'c-gone', past: true }), aSession({ id: 'live', claudeSessionId: 'c-live' })];
+    const mac = [open({ sessionId: 'c-ended' }), r({ sessionId: 'c-gone' }), open({ sessionId: 'c-live' })];
+    expect(shownHere(here, mac).map((s) => s.id)).toEqual(['gone', 'live']);
+  });
+
+  it('leaves an ended Codex session here while its thread is not open on the Mac', () => {
+    const here = [aSession({ id: 'codex', kind: 'codex', codexThreadId: 't1', past: true })];
+    expect(shownHere(here, [r({ sessionId: 't1' })]).map((s) => s.id)).toEqual(['codex']);
+    expect(shownHere(here, [open({ sessionId: 't1' })])).toEqual([]);
   });
 });
 

@@ -28,7 +28,8 @@ restarted: it moves to the **Ended** group at the end of the list, its picture f
 conversation** to go on with it in the same session. It is kept even after Claude Code deletes the conversation's
 transcript (after 30 days, unless `cleanupPeriodDays` is set longer), though it can then only be read. Swipe a
 row left (or hold it) for **End session** on a running one or **Delete** on an ended one; deleting
-takes it off WorkOffDesk and leaves Claude's or Codex's own record as it is.
+takes it off WorkOffDesk and leaves Claude's or Codex's own record as it is. While an ended session's
+conversation is open in a terminal on the Mac, it is listed once, under **Other sessions on the Mac**, to take over.
 
 The clock button beside ⊕ opens **Conversations on the Mac**: every other Claude Code and Codex conversation the
 Mac still has, however old, grouped by day, with a search box; tap one to read it and pick it up.

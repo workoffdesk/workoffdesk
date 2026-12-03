@@ -13,8 +13,20 @@ const LONGEST_WAIT_MS = 30_000;
 // How old a row's state on the Mac (at work, waiting for the person) may get while the list is in front.
 export const MAC_LOOK_MS = 15_000;
 
-export const macShown = (recent: RecentConversation[], now: number, here: TermSession[] = []) =>
-  notGoneOnHere(recent, here).filter((r) => !r.automated && !r.openIn && r.cwd && r.lastActivity > now - MAC_RECENT_MS).slice(0, MAC_SHOWN);
+// One open in a terminal there is shown however old, and however many others there are: it is where an ended
+// session here holding it is listed (shownHere).
+export function macShown(recent: RecentConversation[], now: number, here: TermSession[] = []): RecentConversation[] {
+  const listed = notGoneOnHere(recent, here).filter((r) => !r.automated && !r.openIn && r.cwd);
+  const lately = listed.filter((r) => r.lastActivity > now - MAC_RECENT_MS).slice(0, MAC_SHOWN);
+  return listed.filter((r) => r.onMac || lately.includes(r));
+}
+
+// The sessions listed here: an ended one whose conversation is open in a terminal on the Mac is listed among the
+// Mac's instead, once, where it is taken over.
+export function shownHere(here: TermSession[], mac: RecentConversation[]): TermSession[] {
+  const open = new Set(mac.flatMap((r) => (r.onMac ? [r.sessionId] : [])));
+  return here.filter((s) => !(s.past && open.has(s.claudeSessionId ?? s.codexThreadId ?? '')));
+}
 
 // The conversations no session shown here goes on with: one that starts leaves its conversation out at once,
 // before the Mac is asked again.

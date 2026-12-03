@@ -1,6 +1,6 @@
 import { errorText, type RecentConversation, type TermSession } from '@workoffdesk/client/base/api';
 import { leaveSession } from '@workoffdesk/client/sessions/leave';
-import { followMacRecent, keptMacRecent, macShown, notGoneOnHere } from '@workoffdesk/client/sessions/macRecent';
+import { followMacRecent, keptMacRecent, macShown, notGoneOnHere, shownHere } from '@workoffdesk/client/sessions/macRecent';
 import { isDemo } from '@workoffdesk/client/demo/account';
 import { pinAction } from '@workoffdesk/client/sessions/pin';
 import { folderBeside, listView, type SessionGroup } from '@workoffdesk/client/sessions/sessionListView';
@@ -56,7 +56,7 @@ export function SessionList({ query, current = null }: { query: string; current?
   const [held, setHeld] = useState(false);
   const [holdScroll] = useState(() => scrollHolds(setHeld));
   const { grouping } = useGrouping(groupingChoice);
-  const { sorted, groups } = listView(sessions ?? null, query, grouping);
+  const { sorted, groups } = listView(sessions ? shownHere(sessions, mac) : null, query, grouping);
   const unread = sorted ? seen.unreadOf(sorted) : new Set<string>();
   const sections: Section[] = groups.map((g) => ({ group: g, title: g.title, data: g.sessions }));
   const actions = (s: TermSession): RowAction[] => [
