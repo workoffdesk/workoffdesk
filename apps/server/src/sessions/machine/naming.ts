@@ -1,5 +1,5 @@
 import { tmuxName } from '../sessionName.js';
-import type { MachineDeps, MachineState, Parts } from './state.js';
+import { nameConversation, type MachineDeps, type MachineState, type Parts } from './state.js';
 
 // How often the names on their way are looked at, and how long one typed waits for Claude to take it before it
 // is typed again.
@@ -19,6 +19,20 @@ export class Naming {
     private readonly d: MachineDeps,
     private readonly p: Parts,
   ) {}
+
+  // A running session named here, the name on its way to its agent.
+  name(id: string, name: string): void {
+    this.d.store.update((st) => {
+      const now = st.sessions[id];
+      if (!now) return;
+      now.title = name;
+      now.named = true;
+      now.naming = name;
+      if (now.claudeSessionId) nameConversation(st, now.claudeSessionId, name);
+    });
+    this.s.emit();
+    this.watch();
+  }
 
   // Gives each name on its way now, and again every CHECK_MS while any is.
   watch(): void {

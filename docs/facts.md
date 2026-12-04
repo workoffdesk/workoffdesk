@@ -97,7 +97,10 @@ Checked against the source on 2026-10-07 unless a line says otherwise.
   resuming the same conversation on the account in use; a message sent meanwhile waits for it. A conversation started on
   another account is asked about by Claude Code (exit, change login, or copy it to this account); a moved session
   answers it with the copy and its confirmation, looked for for 30 s after the start, and goes on in the copy, under a
-  new Claude session id, while the original stays with the account that started it (`apps/server/src/agents/claude/screen/accountCopy.ts`). A session
+  new Claude session id, while the original stays with the account that started it (`apps/server/src/agents/claude/screen/accountCopy.ts`).
+  The session keeps the name it had and gives it the copy with `/rename`, over the one Claude gives a copy (its first
+  prompt and "(Branch)") (`apps/server/src/sessions/machine/lifecycle.ts` `moveClaude`; tested in
+  `apps/server/tests/integration/sessions/machine.moves.test.ts`). A session
   started from a terminal is not moved by this (only by its own limit note, below), and a move is refused before any account is picked. The mark to move
   is kept in the store across restarts. (`apps/server/src/sessions/machine/moves.ts`,
   `apps/server/src/sessions/machine/lifecycle.ts` `moveClaude`, `apps/server/src/sessions/control.ts`,

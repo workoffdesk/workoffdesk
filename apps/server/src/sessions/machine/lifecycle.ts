@@ -9,7 +9,7 @@ import type { Titles } from '../../journal/ingest.js';
 import { expandHome, isDir } from '../../system/dirs.js';
 import { Conflict, InvalidRequest, NotFound } from '../../system/errors.js';
 import { m } from '../../system/messages.js';
-import type { SessionMeta } from '../../system/store.js';
+import { shownTitle, type SessionMeta } from '../../system/store.js';
 import { quitAgent, shellBusy } from '../panes.js';
 import { tmuxName } from '../sessionName.js';
 import { environmentOf, fromTerminal } from '../terminalEnv.js';
@@ -109,7 +109,8 @@ export class Lifecycle {
   // A session's Claude quit and started again in its pane on the account in use, going on with its conversation, as
   // one resume of it, so nothing takes the moment between the two for Claude having quit. The Claudes in terminals on
   // the Mac holding the conversation are quit first (quitOnMac, its refusals as they are). One whose Claude does not
-  // quit, or could not start again for its folder being gone, is left as it was.
+  // quit, or could not start again for its folder being gone, is left as it was. One that goes on as a copy keeps its
+  // name, which Claude would give the copy for its first prompt.
   moveClaude(id: string, forceMac = false): Promise<TermSession> {
     const meta = this.d.store.get().sessions[id];
     const sid = meta?.claudeSessionId;
@@ -125,8 +126,9 @@ export class Lifecycle {
       await this.quitOnMac(sid, id, forceMac).catch(stay);
       const pane = await this.d.tmux.panePid(tmuxName(id)).catch(() => undefined);
       if (!pane || !(await quitAgent(pane, MOVE_QUIT_MS))) stay(new Error(`its Claude did not quit within ${MOVE_QUIT_MS / 1000} seconds, and it stays on its account`));
+      const name = shownTitle(this.d.store.get().sessions[id] ?? meta);
       const session = await this.restartClaude(id, { resumeId: sid });
-      void goOnAsCopy(this.d.claude, tmuxName(id));
+      void goOnAsCopy(this.d.claude, tmuxName(id)).then((copied) => copied && this.p.naming.name(id, name));
       return session;
     });
   }
@@ -349,16 +351,7 @@ export class Lifecycle {
     if (!meta || !(await this.p.sessions.exists(id))) return null;
     // The name its agent has, or is being given: nothing to give it again.
     if ((meta.naming ?? meta.customTitle) === name) return (await this.p.sessions.listSessions()).find((s) => s.id === id) ?? null;
-    this.d.store.update((st) => {
-      const now = st.sessions[id];
-      if (!now) return;
-      now.title = name;
-      now.named = true;
-      now.naming = name;
-      if (now.claudeSessionId) nameConversation(st, now.claudeSessionId, name);
-    });
-    this.s.emit();
-    this.p.naming.watch();
+    this.p.naming.name(id, name);
     return (await this.p.sessions.listSessions()).find((s) => s.id === id) ?? null;
   }
 

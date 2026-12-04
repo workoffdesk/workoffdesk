@@ -1,4 +1,5 @@
 import { execFileSync, spawn, type ChildProcess } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -306,6 +307,50 @@ describe('LocalMachine, moving open sessions to the account in use', () => {
     expect(await moved(id)).toBe(true);
     expect(startsOn(id)[1]).toBe(B);
   });
+});
+
+describe('LocalMachine, a session moved to the account in use going on as a copy', () => {
+  const screenOf = (name: string) => readFileSync(new URL(`../../fixtures/screens/${name}.txt`, import.meta.url), 'utf8');
+
+  // Claude, started again on another account than its conversation's, asks to copy it here, then to confirm; the
+  // copy goes on under an id of its own, which Claude names for its first prompt.
+  it.each([
+    ['its agent gave it', { named: false, customTitle: 'Fix the login' }],
+    ['it was given here', { named: true }],
+  ])('keeps the name %s, given the copy too', async (_, kept) => {
+    const { m, store } = make({ claudeArgs: AS_SHELL, claudeAccounts: accounts(), claudeProjectsRoot: projects });
+    const { id } = await onDefault(m);
+    store.update((st) => Object.assign(st.sessions[id], { title: 'Fix the login', ...kept }));
+    const title = async () => (await m.listSessions()).find((s) => s.id === id)?.title;
+    expect(await title(), 'precondition: the name it has').toBe('Fix the login');
+    const asks = [screenOf('account-elsewhere'), screenOf('account-copy-confirm')];
+    const typed: string[] = [];
+    const { screen, sendRaw } = tmux;
+    tmux.screen = async (name) => (name === `wod-${id}` && startsOn(id).length === 2 && asks.length ? asks[0] : screen.call(tmux, name));
+    tmux.sendRaw = async (name, keys) => {
+      if (name !== `wod-${id}`) return sendRaw.call(tmux, name, keys);
+      if (asks.length) return void asks.shift();
+      typed.push(keys);
+    };
+    try {
+      await m.pickClaudeAccount(B);
+      await m.moveThis(id);
+      expect(await until(() => asks.length === 0, 8000), 'precondition: the copy was taken and confirmed').toBe(true);
+      const copy = randomUUID();
+      mkdirSync(join(projects, 'here'), { recursive: true });
+      writeFileSync(
+        join(projects, 'here', `${copy}.jsonl`),
+        [{ type: 'user', cwd: dir, message: { content: 'hello' } }, { type: 'custom-title', customTitle: 'hello (Branch)', sessionId: copy }].map((l) => `${JSON.stringify(l)}\n`).join(''),
+      );
+      m.setClaudeSessionId(id, copy);
+      await m.ingest(id);
+      expect(await title()).toBe('Fix the login');
+      expect(await until(() => typed.includes('/rename Fix the login\r'), 8000)).toBe(true);
+    } finally {
+      tmux.screen = screen;
+      tmux.sendRaw = sendRaw;
+    }
+  }, 20_000);
 });
 
 // A claude that lists, as open in a terminal on the Mac, what LIST says, and otherwise is the fake claude.

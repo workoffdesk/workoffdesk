@@ -13,7 +13,8 @@ and has taken in everything sent to it: nothing waits in its outbox, is being pa
 queue (a message typed while it worked). One that is working, asking or compacting moves once it is idle again. Moving quits its Claude and starts Claude again in the same pane on the account in use, resuming the
 same conversation, exactly as Continue does. Claude Code asks about a conversation started on another account (exit, change login, or
 copy it to this account, then confirm the copy); a moved session answers both with the copy, which goes on under a new
-Claude session id while the original stays with the account that started it. A message sent while it moves waits and goes in once Claude has
+Claude session id while the original stays with the account that started it. Claude names the copy for its first prompt
+and "(Branch)"; the session keeps the name it had, and gives it the copy. A message sent while it moves waits and goes in once Claude has
 started. Nothing in a turn is cut off, and no message is lost or typed into the shell between the two Claudes.
 
 ## What moves
