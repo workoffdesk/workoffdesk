@@ -245,7 +245,8 @@ Every test file is listed under the risks it guards; one that guards several is 
   `apps/server/tests/integration/sessions/terminalEnv.test.ts`, `apps/server/tests/unit/agents/codex/threads.test.ts`,
   `apps/server/tests/unit/sessions/panes.test.ts`, `apps/server/tests/unit/system/store.test.ts`,
   `apps/server/tests/unit/ops/awake.test.ts`, `apps/server/tests/unit/ops/shutdown.test.ts`,
-  `apps/server/tests/integration/sessions/machine.test.ts`, `apps/server/tests/integration/sessions/machine.quit.test.ts`
+  `apps/server/tests/integration/sessions/machine.test.ts`, `apps/server/tests/integration/sessions/machine.quit.test.ts`,
+  `apps/server/tests/unit/agents/claude/screen/accountCopy.test.ts`
 - Client: `libs/client/tests/sessions/newSession.test.ts`, `libs/client/tests/sessions/moveAccount.test.ts`,
   `libs/client/tests/sessions/quitOnMac.test.ts`
 

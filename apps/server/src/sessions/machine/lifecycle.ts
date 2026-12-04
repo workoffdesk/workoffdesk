@@ -1,5 +1,6 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import { homedir } from 'node:os';
+import { goOnAsCopy } from '../../agents/claude/screen/accountCopy.js';
 import { findTranscript } from '../../agents/claude/transcript/transcriptFile.js';
 import { findMacClaude, listMacClaudes, MacUnanswered, openStatus, stopMacProcess, type MacClaude, type MacOpen } from '../../agents/claude/terminals.js';
 import { tuiCommand } from '../../agents/codex/appServer.js';
@@ -124,7 +125,9 @@ export class Lifecycle {
       await this.quitOnMac(sid, id, forceMac).catch(stay);
       const pane = await this.d.tmux.panePid(tmuxName(id)).catch(() => undefined);
       if (!pane || !(await quitAgent(pane, MOVE_QUIT_MS))) stay(new Error(`its Claude did not quit within ${MOVE_QUIT_MS / 1000} seconds, and it stays on its account`));
-      return this.restartClaude(id, { resumeId: sid });
+      const session = await this.restartClaude(id, { resumeId: sid });
+      void goOnAsCopy(this.d.claude, tmuxName(id));
+      return session;
     });
   }
 

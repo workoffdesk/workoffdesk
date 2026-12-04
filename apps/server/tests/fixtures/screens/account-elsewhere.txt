@@ -1,0 +1,30 @@
+ ▐▛███▛█   Claude Code v2.1.336
+▝▜██████▀  Opus 5.5 · Claude Ultra
+ ▝▝   ▝▝   /private/tmp/probe-copy
+
+
+❯ reply with ok
+
+⏺ ok
+
+────────────────────────────────────────────────────────────────────────────────────────────────────
+  This session belongs to another account
+
+  Started as    another account
+  Logged in as  someone@example.com
+
+  ❯ Exit Claude Code
+    Change login
+    Copy to someone@example.com and continue
+
+
+  Enter to confirm · Esc to exit
+
+
+
+
+
+
+
+
+

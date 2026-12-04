@@ -1,0 +1,30 @@
+ ▐▛███▛█   Claude Code v2.1.336
+▝▜██████▀  Opus 5.5 · Claude Ultra
+ ▝▝   ▝▝   /private/tmp/probe-copy
+
+
+❯ reply with ok
+
+⏺ ok
+
+────────────────────────────────────────────────────────────────────────────────────────────────────
+  Copy this session to someone@example.com?
+
+  Continuing this conversation in a new account shares its history, including the files that
+  Claude read, with that account.
+
+    Continue
+  ❯ Go Back
+
+
+  Enter to confirm · Esc to cancel
+
+
+
+
+
+
+
+
+
+
