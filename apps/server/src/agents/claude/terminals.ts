@@ -55,8 +55,9 @@ const outOf = (e: unknown) => String((e as { stdout?: unknown }).stdout ?? '');
 // Every interactive Claude listed, WorkOffDesk's own included (here), with the name it goes by.
 type Listed = MacClaude & { name: string | null; here: boolean };
 
-// Asked for again while a listing runs, the one running answers.
-const running = new Map<string, Promise<Listed[]>>();
+// The listing running. Those asked for in the turn it started share it; one asked for later waits for the next,
+// which sees a Claude opened meanwhile.
+const running = new Map<string, { listing: Promise<Listed[]>; joinable: boolean }>();
 const made = new Map<string, { at: number; claudes: Listed[] }>();
 
 // None when Claude Code cannot say (too old for `agents`, not installed): then nothing is known to be open.
@@ -75,10 +76,20 @@ export async function findMacClaude(claudeBin: string, pid: number): Promise<{ s
 
 function listed(claudeBin: string, recentMs: number): Promise<Listed[]> {
   const last = made.get(claudeBin);
-  const listing = running.get(claudeBin) ?? listAgain(claudeBin);
-  if (!recentMs) return listing;
+  if (!recentMs) return listedNow(claudeBin);
+  const listing = running.get(claudeBin)?.listing ?? listAgain(claudeBin);
   if (last && Date.now() - last.at < recentMs) return Promise.resolve(last.claudes);
   return listing.catch(() => made.get(claudeBin)?.claudes ?? []);
+}
+
+function listedNow(claudeBin: string): Promise<Listed[]> {
+  const now = running.get(claudeBin);
+  if (!now) return listAgain(claudeBin);
+  if (now.joinable) return now.listing;
+  return now.listing.then(
+    () => listedNow(claudeBin),
+    () => listedNow(claudeBin),
+  );
 }
 
 function listAgain(claudeBin: string): Promise<Listed[]> {
@@ -90,7 +101,9 @@ function listAgain(claudeBin: string): Promise<Listed[]> {
       return claudes;
     })
     .finally(() => running.delete(claudeBin));
-  running.set(claudeBin, next);
+  const entry = { listing: next, joinable: true };
+  running.set(claudeBin, entry);
+  setImmediate(() => (entry.joinable = false));
   // Those answered from the last listing do not wait on this one.
   next.catch(() => {});
   return next;

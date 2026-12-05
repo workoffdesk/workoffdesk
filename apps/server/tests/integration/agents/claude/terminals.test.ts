@@ -13,12 +13,14 @@ const dir = mkdtempSync(join(tmpdir(), 'ts-mac-claudes-'));
 const LIST = 'workoffdesk-test-agents.json';
 // While it is there, Claude Code does not answer.
 const HANGS = join(dir, 'hangs');
+// While it is there, Claude Code answers a second after it read its list, as a busy Mac does.
+const SLOW = join(dir, 'slow');
 const fakeClaude = join(dir, 'claude');
 // A line for every time it is run.
 const RUNS = join(dir, 'runs');
 writeFileSync(
   fakeClaude,
-  `#!/bin/sh\necho >> ${JSON.stringify(RUNS)}\n[ -f ${JSON.stringify(HANGS)} ] && exec sleep 30\n[ "$1 $2" = "agents --json" ] || exit 2\nif [ -f "$CLAUDE_CONFIG_DIR/${LIST}" ]; then cat "$CLAUDE_CONFIG_DIR/${LIST}"; else cat ${JSON.stringify(join(dir, LIST))}; fi\n`,
+  `#!/bin/sh\necho >> ${JSON.stringify(RUNS)}\n[ -f ${JSON.stringify(HANGS)} ] && exec sleep 30\n[ "$1 $2" = "agents --json" ] || exit 2\nif [ -f "$CLAUDE_CONFIG_DIR/${LIST}" ]; then out=$(cat "$CLAUDE_CONFIG_DIR/${LIST}"); else out=$(cat ${JSON.stringify(join(dir, LIST))}); fi\n[ -f ${JSON.stringify(SLOW)} ] && sleep 1\nprintf '%s\\n' "$out"\n`,
 );
 chmodSync(fakeClaude, 0o755);
 const lists = (agents: unknown, configDir = dir) => writeFileSync(join(configDir, LIST), JSON.stringify(agents));
@@ -135,6 +137,22 @@ describe('listMacClaudes', () => {
     expect(ran() - before - once).toBe(once);
   });
 
+  it('answers one asked for after a listing started with a listing of its own, which sees what was opened meanwhile', async () => {
+    writeFileSync(SLOW, '');
+    try {
+      lists([]);
+      const before = listMacClaudes(fakeClaude);
+      await new Promise((r) => setTimeout(r, 300));
+      const a = await runs();
+      lists([agent(a)]);
+      const after = listMacClaudes(fakeClaude);
+      expect((await before).map((c) => c.pid)).toEqual([]);
+      expect((await after).map((c) => c.pid)).toEqual([a]);
+    } finally {
+      rmSync(SLOW, { force: true });
+    }
+  }, 20_000);
+
   describe('when Claude Code does not answer in time', () => {
     afterEach(() => rmSync(HANGS, { force: true }));
 
@@ -157,7 +175,7 @@ describe('listMacClaudes', () => {
       expect((await listMacClaudes(fakeClaude)).map((c) => c.pid)).toEqual([a]);
       lists([agent(a), agent(b)]);
       expect((await listMacClaudes(fakeClaude, SOON)).map((c) => c.pid)).toEqual([a]);
-      // The one made meanwhile is the one running now, which an ask for one made now joins.
+      // An ask for one made now waits for one started since it asked, which sees both.
       expect((await listMacClaudes(fakeClaude)).map((c) => c.pid)).toEqual([a, b]);
       expect((await listMacClaudes(fakeClaude, SOON)).map((c) => c.pid)).toEqual([a, b]);
     });
