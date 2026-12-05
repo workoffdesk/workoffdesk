@@ -174,6 +174,7 @@ The same is at the Mac, in the menu bar app's **Claude Account** section and on 
 workoffdesk account                       # the accounts, the one in use checked, and the open sessions on another
 workoffdesk account use <email|folder>    # pick one; add --move to move the open sessions too
 workoffdesk account move                  # move the open sessions to the account in use
+workoffdesk account use <email|folder> --this   # inside a session: move only it, once its reply is done
 ```
 
 ## At the Mac

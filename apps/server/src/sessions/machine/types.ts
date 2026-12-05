@@ -76,9 +76,9 @@ export interface Machine {
   // Goes on with the conversation of a Claude session whose Claude quit, in that session; one whose Claude runs is
   // answered as it is.
   continueSession(id: string): Promise<TermSession>;
-  // The session moved to the Claude account in use, or refused saying why: when it is free now (none given), now
-  // whatever is at work, or once it is free (answered at once, marked moving).
-  moveThis(id: string, when?: MoveWhen): Promise<TermSession>;
+  // The session moved to the Claude account to (else the one in use), or refused saying why: when it is free now
+  // (none given), now whatever is at work, or once it is free (answered at once, marked moving).
+  moveThis(id: string, when?: MoveWhen, to?: string): Promise<TermSession>;
   killSession(id: string): Promise<void>;
   // Gives the session a name of its own; an empty one is the directory's name again. Null when it is gone.
   renameSession(id: string, title: string): Promise<TermSession | null>;

@@ -50,6 +50,7 @@ export const en = {
       account: [
         ['account [--json]', 'The Claude accounts on this Mac, and the one new sessions start on'],
         ['account use <email or folder> [--move]', 'Start new sessions on it; with --move, move the open ones to it too'],
+        ['account use <email or folder> --this', 'Move only the session this runs in to it, once its reply is done'],
         ['account move', 'Move the open sessions to the account in use, each once its reply is done'],
       ],
       push: [['push <title> <body>', 'Send a plain message to every phone and browser registered with the service']],
@@ -189,7 +190,7 @@ To restart the service only: launchctl kickstart -k gui/$(id -u)/${o.label}`,
   },
   // A Claude or Codex conversation open in a terminal on the Mac, taken over to go on in workoffdesk.
   account: {
-    usage: 'Usage: workoffdesk account [--json] | account use <email or folder> [--move] | account move',
+    usage: 'Usage: workoffdesk account [--json] | account use <email or folder> [--move | --this] | account move',
     signedOut: 'Signed out',
     notReady: 'Open Claude Code with it in a terminal once first',
     apart: 'Its conversations are kept apart from this Mac’s',
@@ -205,6 +206,10 @@ To restart the service only: launchctl kickstart -k gui/$(id -u)/${o.label}`,
     noSuch: (who: string) => `There is no Claude account ${who} on this Mac.`,
     twoWithEmail: (email: string, folders: string[]) => `More than one account is ${email}; name its folder instead: ${folders.join(', ')}`,
     nonePicked: 'No account is picked yet. Pick one first: workoffdesk account use <email or folder>',
+    notInSession: '--this moves the WorkOffDesk session it runs in, and this terminal is in none',
+    thisMoving: (email: string) => `This session moves to ${email} once its reply is done; the others stay as they are.`,
+    thisAlready: (email: string) => `This session is on ${email} already.`,
+    unusable: 'That account cannot be used now: sign in with it and open Claude Code with it once first',
   },
   takeOver: {
     openOnMac: (ttys: (string | null)[], agent: string) =>

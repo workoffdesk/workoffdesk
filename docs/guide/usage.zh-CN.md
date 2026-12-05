@@ -141,6 +141,7 @@ Claude,在同一个窗口里用选中的账号重新启动，续上同一段对�
 workoffdesk account                       # 列出账号，打勾的是在用的，以及还在别的账号上的会话
 workoffdesk account use <邮箱|目录>        # 选一个;加 --move 顺便把开着的会话搬过去
 workoffdesk account move                  # 把开着的会话搬到在用的账号
+workoffdesk account use <邮箱|目录> --this    # 在会话里跑：只搬这一个，等它这轮回复完
 ```
 
 ## 在 Mac 上

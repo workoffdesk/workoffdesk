@@ -3,7 +3,7 @@ import { mkdtempSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { AccountsView } from '../../../src/agents/claude/accounts.js';
-import { askAccounts, askToGoOn, askToMove, askToOpen, askToPick, askPush, startControlServer, watchActivity, type ControlAccounts, type OpenRequest } from '../../../src/sessions/control.js';
+import { askAccounts, askToGoOn, askToMove, askToMoveOne, askToOpen, askToPick, askPush, startControlServer, watchActivity, type ControlAccounts, type OpenRequest } from '../../../src/sessions/control.js';
 import { Conflict } from '../../../src/system/errors.js';
 import { socketDir } from '../../helpers/socketDir.js';
 
@@ -38,7 +38,7 @@ const start = async (
   const server = await startControlServer(sock, {
     open: (r) => (asked.push(r), open(r)),
     goOn: (id) => (goneOn.push(id), goOn(id)),
-    accounts: { view: async () => VIEW, pick: async (id) => (picked.push(id), VIEW), move: async () => (moves++, VIEW), ...accounts },
+    accounts: { view: async () => VIEW, pick: async (id) => (picked.push(id), VIEW), move: async () => (moves++, VIEW), moveOne: async () => ({ moving: false }), ...accounts },
     activity: { working: () => working, onChange: (cb) => (listeners.add(cb), () => listeners.delete(cb)), recheckMs: 50 },
     push: async (title, body) => void pushed.push([title, body]),
   });
@@ -188,6 +188,29 @@ describe('startControlServer and askToOpen', () => {
     const s = await start();
     expect(await askToMove(s.sock)).toEqual(VIEW);
     expect(s.moves()).toBe(1);
+  });
+
+  it('moves the one session named to the account named, saying whether it waits for its reply to be done', async () => {
+    const moved: [string, string][] = [];
+    const s = await start(undefined, { moveOne: async (id, to) => (moved.push([id, to]), { moving: true }) });
+    expect(await askToMoveOne(s.sock, 'abcd1234', '/Users/someone/.claude-b')).toEqual({ moving: true });
+    expect(moved).toEqual([['abcd1234', '/Users/someone/.claude-b']]);
+  });
+
+  it.each(['{"to":""}', '{"id":"abcd1234"}', '{"id":"abcd1234","to":7}'])('refuses a move of one session from %s, and moves nothing', async (body) => {
+    let moves = 0;
+    const s = await start(undefined, { moveOne: async () => (moves++, { moving: false }) });
+    expect(await raw(s.sock, { path: '/session/move', body })).toEqual({ status: 400, body: { error: 'id and to required' } });
+    expect(moves).toBe(0);
+  });
+
+  it('tells the terminal why one session was not moved, with the code the server gave', async () => {
+    const s = await start(undefined, {
+      moveOne: async () => {
+        throw new Conflict('that Claude account cannot be used now', 'account-unusable');
+      },
+    });
+    await expect(askToMoveOne(s.sock, 'abcd1234', '/x')).rejects.toMatchObject({ code: 'account-unusable' });
   });
 
   it('refuses a pick with no id, and picks nothing', async () => {

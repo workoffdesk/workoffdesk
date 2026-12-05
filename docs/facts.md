@@ -107,6 +107,13 @@ Checked against the source on 2026-10-07 unless a line says otherwise.
   `apps/server/src/commands/account.ts`, `apps/server/src/http/routes/claude.ts`, `libs/client/src/mac/macPage.ts`,
   `apps/mac/Sources/WorkOffDeskKit/Accounts.swift`, `docs/design/2026-10-09-move-sessions-to-account.md`,
   `apps/server/tests/integration/sessions/machine.moves.test.ts`)
+- One session alone can be moved to an account named, the account in use and the other sessions left as they are:
+  `workoffdesk account use <email|folder> --this`, run inside a session (it reads `WORKOFFDESK_SESSION`), moves that
+  session once its reply is done, the same way as above. The account must be one that can be picked; one signed out
+  by the time the turn is over leaves the session where it is. Moving the open sessions to the account in use later
+  moves it back with the others, and takes over a move to its own account still waiting. (`apps/server/src/sessions/machine/moves.ts`
+  `moveThis`, `apps/server/src/sessions/control.ts`, `apps/server/src/commands/account.ts`; tested in
+  `apps/server/tests/integration/sessions/machine.moves.test.ts` and `apps/server/tests/integration/sessions/control.test.ts`)
 - A reply a usage limit stopped is read from Claude Code's transcript (`isApiErrorMessage` with
   `error: "rate_limit"`) as a limit, and says so. With another account that can be picked, the phone and the web
   offer to go on on it, from the note or when a message is typed while stopped: the account is picked, this

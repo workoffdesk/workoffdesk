@@ -2,7 +2,7 @@ import { execFileSync, spawn, type ChildProcess } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ClaudeAccounts } from '../../../src/agents/claude/accounts.js';
 import type { ClaudeStatus } from '../../../src/agents/types.js';
 import type { LocalMachine } from '../../../src/sessions/machine.js';
@@ -588,5 +588,122 @@ describe('LocalMachine, moving the one session asked for now, or once it is free
     await expect(m.quitOnMac(id)).rejects.toMatchObject({ code: 'open-on-mac-busy' });
     await m.quitOnMac(id, true);
     expect(alive(there)).toBe(false);
+  });
+});
+
+describe('LocalMachine, moving the one session asked for to an account named', () => {
+  it('moves it to that account, leaving the account in use and the other sessions as they were', async () => {
+    const { m, store } = machine();
+    const { id } = await onDefault(m);
+    const other = await onDefault(m);
+    await m.moveThis(id, undefined, B);
+    await started(id, 2);
+    expect(startsOn(id)).toEqual(['-unset-', B]);
+    expect(store.get().sessions[id].claudeDir).toBe(B);
+    expect(await m.claudeAccountsView()).toMatchObject({ inUse: '', elsewhere: 1, moving: 0 });
+    await new Promise((r) => setTimeout(r, 300));
+    expect(startsOn(other.id)).toHaveLength(1);
+  });
+
+  it('moves it once its turn is over when asked to wait for that, marked until then', async () => {
+    const { m, store } = machine();
+    const { id } = await onDefault(m);
+    m.setStatus(id, 'working');
+    await m.moveThis(id, 'free', B);
+    expect(store.get().sessions[id]).toMatchObject({ moving: true, movingTo: B });
+    await new Promise((r) => setTimeout(r, 300));
+    expect(startsOn(id)).toHaveLength(1);
+    m.setStatus(id, 'idle');
+    expect(await moved(id)).toBe(true);
+    expect(startsOn(id)[1]).toBe(B);
+    expect(await until(() => !store.get().sessions[id].moving && store.get().sessions[id].movingTo === undefined)).toBe(true);
+    expect((await m.claudeAccountsView()).inUse).toBe('');
+  });
+
+  it('still moves it to that account after the server restarted', async () => {
+    const { m, store } = machine();
+    const { id } = await onDefault(m);
+    m.setStatus(id, 'working');
+    await m.moveThis(id, 'free', B);
+    const again = restarted(store, { claudeBin: fakeClaude, claudeArgs: RUNS, claudeAccounts: accounts() });
+    again.setStatus(id, 'idle');
+    expect(await moved(id)).toBe(true);
+    expect(startsOn(id)[1]).toBe(B);
+  });
+
+  it('moves it without any account picked', async () => {
+    const { m, store } = machine();
+    const s = await m.createSession({ kind: 'claude', cwd: dir });
+    await started(s.id);
+    m.setStatus(s.id, 'idle');
+    await m.moveThis(s.id, undefined, B);
+    await started(s.id, 2);
+    expect(store.get().sessions[s.id].claudeDir).toBe(B);
+  });
+
+  it('does nothing for one already on that account', async () => {
+    const { m, store } = machine();
+    const { id } = await onDefault(m);
+    m.setStatus(id, 'working');
+    await m.moveThis(id, 'free', '');
+    expect(store.get().sessions[id].moving).toBeUndefined();
+    await new Promise((r) => setTimeout(r, 300));
+    expect(startsOn(id)).toHaveLength(1);
+  });
+
+  it.each([join(home, '.claude-none'), join(home, '.claude')])('refuses %s, which is no account that can be used, and leaves it as it was', async (to) => {
+    const { m, store } = machine();
+    const { id } = await onDefault(m);
+    await expect(m.moveThis(id, 'free', to)).rejects.toMatchObject({ status: 409, code: 'account-unusable' });
+    expect(store.get().sessions[id].moving).toBeUndefined();
+    expect(startsOn(id)).toHaveLength(1);
+  });
+
+  it('stays where it is when its account can no longer be used by the time its turn is over', async () => {
+    const C = join(home, '.claude-c');
+    mkdirSync(C, { recursive: true });
+    signedUp(join(C, '.claude.json'), 'c@example.com');
+    if (!existsSync(join(C, 'projects'))) symlinkSync(projects, join(C, 'projects'));
+    const { m, store } = machine();
+    const { id } = await onDefault(m);
+    m.setStatus(id, 'working');
+    await m.moveThis(id, 'free', C);
+    await new Promise((r) => setTimeout(r, 200));
+    rmSync(join(C, '.claude.json'));
+    // Past the time the accounts read are taken as fresh.
+    const realNow = Date.now.bind(Date);
+    const later = vi.spyOn(Date, 'now').mockImplementation(() => realNow() + 11_000);
+    try {
+      m.setStatus(id, 'idle');
+      expect(await until(() => store.get().sessions[id].moving === undefined)).toBe(true);
+      await new Promise((r) => setTimeout(r, 500));
+      expect(startsOn(id)).toHaveLength(1);
+    } finally {
+      later.mockRestore();
+    }
+  });
+
+  it('is moved back with the others when the open sessions are moved to the account in use', async () => {
+    const { m } = machine();
+    const { id } = await onDefault(m);
+    await m.moveThis(id, undefined, B);
+    await started(id, 2);
+    m.setStatus(id, 'idle');
+    await m.moveToAccountInUse();
+    await started(id, 3);
+    expect(startsOn(id)).toEqual(['-unset-', B, '-unset-']);
+  });
+
+  it('goes where the open sessions are moved, when they are moved before its turn is over', async () => {
+    const { m, store } = machine();
+    const { id } = await onDefault(m);
+    m.setStatus(id, 'working');
+    await m.moveThis(id, 'free', B);
+    await m.moveToAccountInUse();
+    expect(store.get().sessions[id].movingTo).toBeUndefined();
+    m.setStatus(id, 'idle');
+    expect(await until(() => store.get().sessions[id].moving === undefined)).toBe(true);
+    await new Promise((r) => setTimeout(r, 500));
+    expect(startsOn(id)).toHaveLength(1);
   });
 });

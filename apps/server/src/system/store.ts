@@ -63,8 +63,9 @@ export type SessionMeta = {
   claudeDir?: string;
   // Its Claude was started with a terminal's environment, and so runs on that terminal's account.
   terminal?: boolean;
-  // To be moved to the account in use once its turn is over.
+  // To be moved once its turn is over: to movingTo when that is set, else to the account in use.
   moving?: boolean;
+  movingTo?: string;
   // When it was pinned to the top of the list, in ms.
   pinned?: number;
   createdAt: number;

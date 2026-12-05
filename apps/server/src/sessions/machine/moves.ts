@@ -51,27 +51,36 @@ export class Moves {
     const inUse = await this.p.accounts.accountInUse();
     if (inUse === undefined) throw new Conflict('no Claude account was picked yet', 'account-none-picked');
     const ids = Object.entries(this.d.store.get().sessions).flatMap(([id, meta]) => (this.onAnother(id, meta, inUse) ? [id] : []));
-    if (!ids.length) return;
+    // One waiting to move to an account of its own goes where the others go instead.
+    const toOwn = Object.entries(this.d.store.get().sessions).flatMap(([id, meta]) => (meta.movingTo !== undefined ? [id] : []));
+    if (!ids.length && !toOwn.length) return;
     this.d.store.update((st) => {
+      for (const id of toOwn) {
+        if (!st.sessions[id]) continue;
+        delete st.sessions[id].movingTo;
+        if (!ids.includes(id)) delete st.sessions[id].moving;
+      }
       for (const id of ids) if (st.sessions[id]) st.sessions[id].moving = true;
     });
     this.s.emit();
     for (const id of ids) void this.turnOver(id);
   }
 
-  // Told a session is at its prompt: one to move moves now, unless what was sent to it may not be taken in yet or a
+  // Told a session is at its prompt: one to move moves now, to its own account if it was given one, unless what was sent to it may not be taken in yet or a
   // Claude on the Mac holding its conversation is at work, and stays marked until it has moved or failed to. The
   // idle Claudes there are quit first. One no longer on another account (its account picked again, or gone on with
-  // after its Claude quit) is not moved.
+  // after its Claude quit, or already on its own account) is not moved, nor one whose own account can no longer be used.
   async turnOver(id: string): Promise<void> {
     if (!this.d.store.get().sessions[id]?.moving) return;
-    const inUse = await this.p.accounts.accountInUse();
+    const own = this.d.store.get().sessions[id]?.movingTo;
+    const usable = own === undefined || (await this.p.accounts.usable(own).then(() => true, () => false));
+    const to = own ?? (await this.p.accounts.accountInUse());
     const meta = this.d.store.get().sessions[id];
-    if (!meta?.moving) return;
-    if (inUse === undefined || !this.movable(id, meta) || meta.claudeDir === inUse) return this.unmark(id);
+    if (!meta?.moving || meta.movingTo !== own) return;
+    if (to === undefined || !usable || !this.movable(id, meta) || meta.claudeDir === to) return this.unmark(id);
     if (!this.betweenTurns(id)) return;
     try {
-      await this.p.lifecycle.moveClaude(id);
+      await this.p.lifecycle.moveClaude(id, false, own);
     } catch (e) {
       if (e instanceof Conflict && e.code === 'open-on-mac-busy') return this.lookAgain(id);
       console.error(`workoffdesk: session ${id} could not be moved to the Claude account in use: ${e instanceof Error ? e.message : String(e)}`);
@@ -80,23 +89,30 @@ export class Moves {
   }
 
   // The one session asked for, one started from a terminal too, any Claude in a terminal on the Mac holding its
-  // conversation quit first. With no when, moved now if nothing is at work, else refused saying why; now, moved whatever
+  // conversation quit first, to the account to (else the one in use), the others left as they are. With no when, moved now if nothing is at work, else refused saying why; now, moved whatever
   // is at work; free, marked to move once it is free (turnOver). Answered once it runs on the account in use, or marked.
-  async moveThis(id: string, when?: MoveWhen): Promise<TermSession> {
-    const inUse = await this.p.accounts.accountInUse();
-    if (inUse === undefined) throw new Conflict('no Claude account was picked yet', 'account-none-picked');
+  async moveThis(id: string, when?: MoveWhen, to?: string): Promise<TermSession> {
+    if (to !== undefined) await this.p.accounts.usable(to);
+    const target = to ?? (await this.p.accounts.accountInUse());
+    if (target === undefined) throw new Conflict('no Claude account was picked yet', 'account-none-picked');
     const meta = this.d.store.get().sessions[id];
     if (!meta) throw new NotFound('no such session');
     if (!this.movable(id, meta)) throw new Conflict(m.moveThis.cannot, 'cannot-move');
-    if (meta.claudeDir === inUse) return this.p.sessions.toSession(id, meta, Date.now());
+    if (meta.claudeDir === target) return this.p.sessions.toSession(id, meta, Date.now());
     if (when === 'free') {
-      this.d.store.update((st) => void (st.sessions[id] && (st.sessions[id].moving = true)));
+      this.d.store.update((st) => {
+        const now = st.sessions[id];
+        if (!now) return;
+        now.moving = true;
+        if (to === undefined) delete now.movingTo;
+        else now.movingTo = to;
+      });
       this.s.emit();
       void this.turnOver(id);
       return this.p.sessions.toSession(id, this.d.store.get().sessions[id] ?? meta, Date.now());
     }
     if (when !== 'now' && !this.betweenTurns(id)) throw new Conflict(m.moveThis.busy, 'session-busy');
-    return this.p.lifecycle.moveClaude(id, when === 'now').catch((e: unknown) => {
+    return this.p.lifecycle.moveClaude(id, when === 'now', to).catch((e: unknown) => {
       throw e instanceof Conflict ? e : new Conflict(m.moveThis.failed(e instanceof Error ? e.message : String(e)), 'move-failed');
     });
   }
@@ -111,7 +127,10 @@ export class Moves {
   }
 
   private unmark(id: string): void {
-    this.d.store.update((st) => void (st.sessions[id] && delete st.sessions[id].moving));
+    this.d.store.update((st) => {
+      delete st.sessions[id]?.moving;
+      delete st.sessions[id]?.movingTo;
+    });
     this.s.emit();
   }
 }

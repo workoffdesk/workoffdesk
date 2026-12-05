@@ -106,12 +106,12 @@ export class Lifecycle {
     return this.restartClaude(id, spec);
   }
 
-  // A session's Claude quit and started again in its pane on the account in use, going on with its conversation, as
+  // A session's Claude quit and started again in its pane on the account to (else the one in use), going on with its conversation, as
   // one resume of it, so nothing takes the moment between the two for Claude having quit. The Claudes in terminals on
   // the Mac holding the conversation are quit first (quitOnMac, its refusals as they are). One whose Claude does not
   // quit, or could not start again for its folder being gone, is left as it was. One that goes on as a copy keeps its
   // name, which Claude would give the copy for its first prompt.
-  moveClaude(id: string, forceMac = false): Promise<TermSession> {
+  moveClaude(id: string, forceMac = false, to?: string): Promise<TermSession> {
     const meta = this.d.store.get().sessions[id];
     const sid = meta?.claudeSessionId;
     if (!sid) return Promise.reject(new NotFound('no such session'));
@@ -127,7 +127,7 @@ export class Lifecycle {
       const pane = await this.d.tmux.panePid(tmuxName(id)).catch(() => undefined);
       if (!pane || !(await quitAgent(pane, MOVE_QUIT_MS))) stay(new Error(`its Claude did not quit within ${MOVE_QUIT_MS / 1000} seconds, and it stays on its account`));
       const name = shownTitle(this.d.store.get().sessions[id] ?? meta);
-      const session = await this.restartClaude(id, { resumeId: sid });
+      const session = await this.restartClaude(id, { resumeId: sid, account: to });
       void goOnAsCopy(this.d.claude, tmuxName(id)).then((copied) => copied && this.p.naming.name(id, name));
       return session;
     });
@@ -258,11 +258,11 @@ export class Lifecycle {
   }
 
   // What a Claude session's pane runs: Claude, then a login shell once it ends, however it ends (panes.ts). It runs on
-  // the account in use, or, started from a terminal (with that terminal's environment), on that terminal's; dir is
-  // that account, when known. name: the name given the session here, which Claude takes for the conversation's.
-  private async claudeCommand(conversation: { resume: string } | { sessionId: string }, terminal?: Record<string, string>, name?: string): Promise<{ command: string; dir?: string }> {
+  // the account named, else the one in use, or, started from a terminal (with that terminal's environment), on that
+  // terminal's; dir is that account, when known. name: the name given the session here, which Claude takes for the conversation's.
+  private async claudeCommand(conversation: { resume: string } | { sessionId: string }, terminal?: Record<string, string>, name?: string, named?: string): Promise<{ command: string; dir?: string }> {
     const idArgs = `${'resume' in conversation ? `--resume ${shq(conversation.resume)}` : `--session-id ${shq(conversation.sessionId)}`}${name ? ` --name ${shq(name)}` : ''}`;
-    const account = terminal ? undefined : await this.p.accounts.accountInUse();
+    const account = terminal ? undefined : (named ?? (await this.p.accounts.accountInUse()));
     const dirArgs = account === undefined ? '' : account ? `env CLAUDE_CONFIG_DIR=${shq(account)} ` : 'env -u CLAUDE_CONFIG_DIR ';
     const dir = terminal ? this.d.accounts?.idOf(terminal.CLAUDE_CONFIG_DIR) : (account ?? this.d.accounts?.ownId());
     const inner = `${dirArgs}${shq(this.d.claudeBin)} ${idArgs} --settings ${shq(this.d.claudeSettingsPath)}${this.d.claudeArgs.map((a) => ` ${shq(a)}`).join('')}; exec ${shq(this.d.shell)} -l`;
@@ -280,7 +280,7 @@ export class Lifecycle {
 
   // The pane of a session whose Claude quit runs Claude again in its place, going on with its conversation. A
   // conversation nothing was said in yet has no transcript to resume, and starts again under its own id.
-  private async restartClaude(id: string, spec: { resumeId: string; env?: Record<string, string> }): Promise<TermSession> {
+  private async restartClaude(id: string, spec: { resumeId: string; env?: Record<string, string>; account?: string }): Promise<TermSession> {
     const name = tmuxName(id);
     const pane = await this.d.tmux.panePid(name);
     if (!pane) throw new NotFound('no such session');
@@ -290,7 +290,7 @@ export class Lifecycle {
     this.p.status.setStatus(id, 'starting');
     try {
       const given = meta.named === false ? undefined : nameLine(meta.title) || undefined;
-      const claude = await this.claudeCommand(said ? { resume: spec.resumeId } : { sessionId: spec.resumeId }, spec.env, given);
+      const claude = await this.claudeCommand(said ? { resume: spec.resumeId } : { sessionId: spec.resumeId }, spec.env, given, spec.account);
       await this.d.tmux.respawnPane(name, { cwd: meta.cwd, command: claude.command, env: this.sessionEnv(id, spec.env) });
       this.p.naming.taken(id);
       this.d.store.update((st) => {

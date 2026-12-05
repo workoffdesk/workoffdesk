@@ -70,6 +70,18 @@ their turn to end).
   the view. Logged like a pick.
 - The control socket (`sessions/control.ts`, the CLI's way in, owner-only) gains `GET /accounts`,
   `PUT /account { id }` and `POST /account/move`, calling the same methods, beside `POST /sessions`.
+- `POST /session/move { id, to }` (control socket): moves that one session to the account `to` once its reply is
+  done (`moveThis(id, 'free', to)`), answering `{ moving }`, false when it is on that account already.
+
+### One session to an account of its own
+
+Added 2026-12-06. Someone running out of one account's limits in one heavy session wants that session alone on
+another account, without the new sessions and the other open ones going with it. `moveThis` takes an account `to`:
+it must be one that can be picked (else 409 `account-unusable`), no pick is needed, and the account in use is not
+changed. Waiting for its turn, the session is marked `moving` with `movingTo`, kept across restarts; at the end of
+the turn it moves to `movingTo` unless that account can no longer be used. Afterwards it is simply on another
+account than the one in use, so moving the open sessions moves it back; moving them while it still waits clears
+its `movingTo`, and it goes where they go.
 
 ## The CLI
 
@@ -82,6 +94,8 @@ their turn to end).
 - `use <email or folder>`: picks it; `--move` also moves the open sessions. An email two accounts share is
   refused, naming their folders.
 - `move`: moves the open sessions to the account in use.
+- `use <email or folder> --this`: run inside a session, moves only that session there (see above); outside one
+  it says it is in none.
 - Not running: the service's not-running message, exit 1. Its help line goes in `cli.help`.
 
 ## The menu bar app

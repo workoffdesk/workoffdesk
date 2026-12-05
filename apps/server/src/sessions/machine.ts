@@ -333,7 +333,7 @@ export class LocalMachine implements Machine {
 
   claudeAccountsView(): Promise<AccountsView> { return this.p.accounts.claudeAccountsView(); }
   pickClaudeAccount(id: string): Promise<AccountsView> { return this.p.accounts.pickClaudeAccount(id); }
-  moveThis(id: string, when?: MoveWhen): Promise<TermSession> { return this.p.moves.moveThis(id, when); }
+  moveThis(id: string, when?: MoveWhen, to?: string): Promise<TermSession> { return this.p.moves.moveThis(id, when, to); }
   async moveToAccountInUse(): Promise<AccountsView> {
     await this.p.moves.moveAll();
     return this.p.accounts.claudeAccountsView();

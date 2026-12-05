@@ -130,6 +130,12 @@ export async function startServer(o: ServerOptions) {
         logger.info({ moving: view.moving, from: 'cli' }, 'open sessions moving to the claude account in use');
         return view;
       },
+      moveOne: async (id, to) => {
+        await machine.moveThis(id, 'free', to);
+        const moving = !!machine.sessionMeta(id)?.moving;
+        logger.info({ session: id, account: to, moving, from: 'cli' }, 'session moving to a claude account');
+        return { moving };
+      },
     },
     activity: { working: () => machine.working(), onChange: (cb) => machine.onChange(cb) },
     push: (title, body) => pusher.announce(title, body),

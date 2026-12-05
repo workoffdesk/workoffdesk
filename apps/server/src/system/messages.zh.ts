@@ -22,6 +22,7 @@ export const zh: Messages = {
       account: [
         ['account [--json]', '这台 Mac 上的 Claude 账号，以及新会话用哪一个'],
         ['account use <邮箱或目录> [--move]', '新会话改用它；加 --move 把开着的会话也搬过去'],
+        ['account use <邮箱或目录> --this', '只把正在跑这条命令的会话搬过去，等它这轮回复完再搬'],
         ['account move', '把开着的会话搬到正在用的账号，每个等它这轮回复完再搬'],
       ],
       push: [['push <标题> <正文>', '给登记在服务上的每部手机和浏览器发一条普通消息']],
@@ -157,7 +158,7 @@ ${o.frontDoor}
     rolledBack: (version, name) => `已回滚到 ${version}（${name}）`,
   },
   account: {
-    usage: '用法：workoffdesk account [--json] | account use <邮箱或目录> [--move] | account move',
+    usage: '用法：workoffdesk account [--json] | account use <邮箱或目录> [--move | --this] | account move',
     signedOut: '已退出登录',
     notReady: '先在终端里用它打开一次 Claude Code',
     apart: '它的对话没有和这台 Mac 的共用',
@@ -170,6 +171,10 @@ ${o.frontDoor}
     noSuch: (who) => `这台 Mac 上没有 ${who} 这个 Claude 账号。`,
     twoWithEmail: (email, folders) => `不止一个账号是 ${email}，改用目录指定：${folders.join('、')}`,
     nonePicked: '还没有选过账号。先选一个：workoffdesk account use <邮箱或目录>',
+    notInSession: '--this 搬的是跑这条命令的 WorkOffDesk 会话，这个终端不在任何会话里',
+    thisMoving: (email) => `这个会话这轮回复完就换到 ${email}，其他会话不动。`,
+    thisAlready: (email) => `这个会话已经在 ${email} 上了。`,
+    unusable: '这个账号现在用不了：先登录它，并在终端里用它打开一次 Claude Code',
   },
   takeOver: {
     openOnMac: (ttys, agent) => `这个对话正开在 Mac 的终端里${ttys.some(Boolean) ? `（${ttys.filter(Boolean).join('、')}）` : ''}；先在那里退出 ${agent}，或者从手机上接管`,

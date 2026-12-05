@@ -1,5 +1,5 @@
 import type { AccountsView } from '../agents/claude/accounts.js';
-import { askAccounts, askToMove, askToPick } from '../sessions/control.js';
+import { askAccounts, askToMove, askToMoveOne, askToPick } from '../sessions/control.js';
 import { m, type Messages } from '../system/messages.js';
 import { homeDir, socketPath } from '../system/paths.js';
 import type { Limit } from '../system/store.js';
@@ -40,6 +40,14 @@ export function accountLines(view: AccountsView, w: Words, now = Date.now()): st
   return sessions.length ? [...lines, '', ...sessions] : lines;
 }
 
+// The session this runs in, as the server started it, moved to the account id once its reply is done.
+async function moveThisOne(sock: string, view: AccountsView, id: string, w: Words, env = process.env): Promise<string> {
+  const session = env.WORKOFFDESK_SESSION;
+  if (!session) throw new Error(w.notInSession);
+  const email = view.accounts.find((a) => a.id === id)?.email ?? id;
+  return (await askToMoveOne(sock, session, id)).moving ? w.thisMoving(email) : w.thisAlready(email);
+}
+
 export async function account(args: string[]) {
   const sock = socketPath(homeDir(), 'control.sock');
   const w = m.account;
@@ -51,11 +59,14 @@ export async function account(args: string[]) {
     if (sub === 'move') return show(await askToMove(sock));
     const who = rest.find((a) => !a.startsWith('--'));
     if (sub !== 'use' || !who) return fail(w.usage);
-    const view = await askToPick(sock, findAccount(await askAccounts(sock), who, w));
+    const accounts = await askAccounts(sock);
+    const id = findAccount(accounts, who, w);
+    if (rest.includes('--this')) return console.log(await moveThisOne(sock, accounts, id, w));
+    const view = await askToPick(sock, id);
     show(rest.includes('--move') ? await askToMove(sock) : view);
   } catch (e) {
     const code = (e as NodeJS.ErrnoException).code;
     if (code === 'ENOENT' || code === 'ECONNREFUSED') fail(m.cli.notRunning);
-    fail(code === 'account-none-picked' ? w.nonePicked : (e as Error).message);
+    fail(code === 'account-none-picked' ? w.nonePicked : code === 'account-unusable' ? w.unusable : (e as Error).message);
   }
 }

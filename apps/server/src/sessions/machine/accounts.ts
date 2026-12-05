@@ -42,10 +42,14 @@ export class Accounts {
     };
   }
 
-  // The id is one of the accounts found, never taken as a path of its own.
-  async pickClaudeAccount(id: string): Promise<AccountsView> {
+  // Refused unless the id is one of the accounts found that can be used now, never taken as a path of its own.
+  async usable(id: string): Promise<void> {
     const found = this.d.accounts && (await this.d.accounts.list()).find((a) => a.id === id);
     if (!found || !this.d.accounts?.pickable(found)) throw new Conflict('that Claude account cannot be used now', 'account-unusable');
+  }
+
+  async pickClaudeAccount(id: string): Promise<AccountsView> {
+    await this.usable(id);
     this.d.store.update((st) => void (st.claudeAccount = id));
     return this.claudeAccountsView();
   }

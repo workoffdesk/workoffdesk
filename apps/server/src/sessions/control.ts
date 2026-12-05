@@ -14,6 +14,8 @@ export type ControlAccounts = {
   view(): Promise<AccountsView>;
   pick(id: string): Promise<AccountsView>;
   move(): Promise<AccountsView>;
+  // One session moved to an account once its reply is done, the others left as they are; moving false: it is on it already.
+  moveOne(id: string, to: string): Promise<{ moving: boolean }>;
 };
 
 // How many sessions are working, for the menu bar app: asked again on each change and every recheckMs, which
@@ -110,6 +112,11 @@ export function startControlServer(
       return typeof id === 'string' ? answered(o.accounts.pick(id)) : bad('bad id');
     },
     'POST /account/move': () => answered(o.accounts.move()),
+    'POST /session/move': (r) => {
+      const { id, to } = (r ?? {}) as { id?: unknown; to?: unknown };
+      if (typeof id !== 'string' || typeof to !== 'string') return bad('id and to required');
+      return o.accounts.moveOne(id, to).then((body) => ({ status: 200, body }), errorReply);
+    },
     'POST /push': (r) => announce(o.push, r),
   };
   const server = createServer((req, res) => {
@@ -180,6 +187,7 @@ export async function askToGoOn(sockPath: string, id: string): Promise<string> {
 export const askAccounts = (sockPath: string) => ask<AccountsView>(sockPath, 'GET', '/accounts');
 export const askToPick = (sockPath: string, id: string) => ask<AccountsView>(sockPath, 'PUT', '/account', { id });
 export const askToMove = (sockPath: string) => ask<AccountsView>(sockPath, 'POST', '/account/move');
+export const askToMoveOne = (sockPath: string, id: string, to: string) => ask<{ moving: boolean }>(sockPath, 'POST', '/session/move', { id, to });
 
 // Each working count the server sends, until stop() or the server ends the stream; done fails when no server
 // answers.
