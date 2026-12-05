@@ -93,7 +93,7 @@ const mac = (o: Mac = {}) => {
   const calls: [string, unknown][] = [];
   const api = vi.fn(async (path: string, init?: { method?: string; json?: unknown }) => {
     calls.push([`${init?.method ?? 'GET'} ${path}`, init?.json]);
-    if (path === '/api/m/local/sessions/s1/move' && o.refuse && !init?.json) throw new ApiError(409, 'said by the Mac', undefined, o.refuse);
+    if (path === '/api/m/local/sessions/s1/move' && o.refuse && !(init?.json as { when?: string } | undefined)?.when) throw new ApiError(409, 'said by the Mac', undefined, o.refuse);
     if (path === '/api/claude/account/move' && o.failOthers) throw new Error('down');
     return view([OWN, WORK]);
   }) as unknown as Api;
@@ -113,9 +113,40 @@ describe('createAccountMove', () => {
     expect(ids(m.getSnapshot().accounts!)).toEqual([WORK.id]);
   });
 
+  it('offers to move this session alone, until told to move them all', async () => {
+    const { m } = await loaded();
+    m.offer('继续', false);
+    expect(m.getSnapshot().scope).toBe('this');
+    m.choose('all');
+    expect(m.getSnapshot().scope).toBe('all');
+    m.dismiss();
+    m.offer('继续', false);
+    expect(m.getSnapshot().scope).toBe('this');
+  });
+
+  it('moves this session alone to the account, leaving the account in use and the others, and says what was asked for once it runs there', async () => {
+    const { m, calls, sent } = await loaded();
+    m.offer('谢谢', true);
+    await m.move(WORK.id);
+    expect(calls.slice(1)).toEqual([['POST /api/m/local/sessions/s1/move', { to: WORK.id }]]);
+    expect(m.getSnapshot()).toMatchObject({ asking: null, moving: null, waiting: { email: 'work@example.com', text: '谢谢' } });
+    m.seen('work@example.com');
+    expect(sent).toEqual(['谢谢']);
+  });
+
+  it.each(['now', 'free'] as const)('moves this session alone %s when told to, still to the account asked for', async (when) => {
+    const { m, calls } = await loaded({ refuse: 'session-busy' });
+    m.offer('继续', false);
+    await m.move(WORK.id);
+    await m.move(WORK.id, when);
+    expect(calls.filter(([c]) => c === 'POST /api/m/local/sessions/s1/move').map(([, json]) => json)).toEqual([{ to: WORK.id }, { to: WORK.id, when }]);
+    expect(calls.map(([c]) => c)).not.toContain('PUT /api/claude/account');
+  });
+
   it('picks the account, moves this session to it and then the rest, and says what was asked for once this one runs there', async () => {
     const { m, calls, sent } = await loaded();
     m.offer('谢谢', true);
+    m.choose('all');
     await m.move(WORK.id);
     expect(calls.slice(1)).toEqual([
       ['PUT /api/claude/account', { id: WORK.id }],
@@ -134,6 +165,7 @@ describe('createAccountMove', () => {
   it('shows why, says nothing, keeps the offer open and moves no other session when this one is not moved', async () => {
     const { m, calls, sent } = await loaded({ refuse: 'open-on-mac-busy' });
     m.offer('继续', false);
+    m.choose('all');
     await m.move(WORK.id);
     expect(m.getSnapshot()).toMatchObject({ asking: { text: '继续', typed: false }, moving: null, waiting: null, error: t.serverErrors['open-on-mac-busy'] });
     expect(calls.map(([c]) => c)).not.toContain('POST /api/claude/account/move');
@@ -158,6 +190,7 @@ describe('createAccountMove', () => {
   it.each(['now', 'free'] as const)('asks the Mac to move it %s when told to, and goes on as moved', async (when) => {
     const { m, calls, sent } = await loaded({ refuse: 'session-busy' });
     m.offer('继续', false);
+    m.choose('all');
     await m.move(WORK.id);
     await m.move(WORK.id, when);
     expect(calls.filter(([c]) => c === 'POST /api/m/local/sessions/s1/move').map(([, json]) => json)).toEqual([undefined, { when }]);
@@ -187,6 +220,7 @@ describe('createAccountMove', () => {
   it('goes on as moved when only the move of the other sessions fails', async () => {
     const { m, sent } = await loaded({ failOthers: true });
     m.offer('继续', false);
+    m.choose('all');
     await m.move(WORK.id);
     expect(m.getSnapshot()).toMatchObject({ asking: null, error: null, waiting: { email: 'work@example.com', text: '继续' } });
     m.seen('work@example.com');
@@ -206,6 +240,7 @@ describe('createAccountMove', () => {
   it('takes one move at a time', async () => {
     const { m, calls } = await loaded();
     m.offer('继续', false);
+    m.choose('all');
     const first = m.move(WORK.id);
     void m.move(WORK.id);
     await first;

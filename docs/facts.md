@@ -114,6 +114,12 @@ Checked against the source on 2026-10-07 unless a line says otherwise.
   moves it back with the others, and takes over a move to its own account still waiting. (`apps/server/src/sessions/machine/moves.ts`
   `moveThis`, `apps/server/src/sessions/control.ts`, `apps/server/src/commands/account.ts`; tested in
   `apps/server/tests/integration/sessions/machine.moves.test.ts` and `apps/server/tests/integration/sessions/control.test.ts`)
+  The phone and the web ask the same when going on on another account: their sheet chooses between **this session
+  only** (the default; `POST /api/m/local/sessions/<id>/move` with `to`) and **all sessions** (the account picked for the
+  Mac, then every open session moved), its note saying which. (`libs/client/src/sessions/moveAccount.ts`,
+  `apps/mobile/src/components/MoveAccount.tsx`, `apps/web/src/components/MoveAccount.tsx`; tested in
+  `libs/client/tests/sessions/moveAccount.test.ts`, `apps/server/tests/integration/http/app.claude.test.ts` and
+  `apps/server/tests/e2e/chat.spec.ts`)
 - A reply a usage limit stopped is read from Claude Code's transcript (`isApiErrorMessage` with
   `error: "rate_limit"`) as a limit, and says so. With another account that can be picked, the phone and the web
   offer to go on on it, from the note or when a message is typed while stopped: the account is picked, this

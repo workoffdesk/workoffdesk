@@ -4,7 +4,7 @@ import { useMemo } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useTheme, type Theme } from '../theme';
 import { Popup } from './Popup';
-import { Button } from './ui';
+import { Button, Segments } from './ui';
 
 type Props = { move: AccountMove; state: AccountMoveSnapshot };
 
@@ -35,7 +35,7 @@ export function LimitActions({ move, state }: Props) {
 export function MoveAccountSheet({ move, state, onGiveBack }: Props & { onGiveBack: (text: string) => void }) {
   const theme = useTheme();
   const s = useMemo(() => styles(theme), [theme]);
-  const { asking, accounts, moving, blocked, error } = state;
+  const { asking, accounts, scope, moving, blocked, error } = state;
   if (!asking || !accounts) return null;
   const close = () => {
     const typed = move.dismiss();
@@ -44,6 +44,15 @@ export function MoveAccountSheet({ move, state, onGiveBack }: Props & { onGiveBa
   return (
     <Popup busy={moving !== null} onClose={close}>
       <Text style={s.title}>{asking.text === null ? t.switchAccount : t.moveAccountTitle}</Text>
+      <Segments
+        style={s.scope}
+        options={[
+          { value: 'this', label: t.moveScopeThis },
+          { value: 'all', label: t.moveScopeAll },
+        ]}
+        value={scope}
+        onPick={(v) => moving === null && move.choose(v)}
+      />
       {!!error && (
         <Text style={s.error} accessibilityRole="alert">
           {error}
@@ -76,7 +85,7 @@ export function MoveAccountSheet({ move, state, onGiveBack }: Props & { onGiveBa
           </Pressable>
         ))}
       </ScrollView>
-      <Text style={s.note}>{t.moveAccountNote}</Text>
+      <Text style={s.note}>{scope === 'all' ? t.moveAccountNote : t.moveAccountNoteThis}</Text>
     </Popup>
   );
 }
@@ -93,6 +102,7 @@ const styles = ({ c, fs }: Theme) =>
     lead: { paddingHorizontal: 8, paddingBottom: 12, fontSize: fs(15), color: c.text, textAlign: 'center' },
     error: { paddingHorizontal: 8, paddingBottom: 8, fontSize: fs(14), color: c.danger },
     when: { gap: 8, paddingBottom: 12 },
+    scope: { marginBottom: 12 },
     menu: { flexShrink: 1 },
     items: { gap: 8 },
     item: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 50, paddingHorizontal: 18, paddingVertical: 8, borderRadius: 25, backgroundColor: c.surface2 },

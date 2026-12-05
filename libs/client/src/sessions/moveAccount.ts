@@ -28,9 +28,11 @@ export function limitStopped(s: Pick<SessionSnapshot, 'view' | 'status'> & { que
 
 // asking: what to say once moved (none when asked from the menu), and whether it was typed (and so goes back to the
 // box when not moved); moving: the account asked for, until the Mac answers; blocked: the account the Mac would not
-// move to for something at work, to move to now or once free; waiting: what to say once the session runs there.
+// move to for something at work, to move to now or once free; waiting: what to say once the session runs there;
+// scope: this session alone, or all of the Mac's, new ones too.
 export type AccountMoveSnapshot = {
   accounts: ClaudeAccount[] | null;
+  scope: MoveScope;
   asking: { text: string; typed: true } | { text: string | null; typed: false } | null;
   moving: string | null;
   blocked: string | null;
@@ -38,15 +40,18 @@ export type AccountMoveSnapshot = {
   error: string | null;
 };
 
+export type MoveScope = 'this' | 'all';
+
 // Refusals for something at work, which moving now or once it is free gets past.
 const AT_WORK = new Set(['session-busy', 'open-on-mac-busy']);
 
-// A session stopped on a limit going on on another account: the account is picked for the Mac, this session moves
-// to it, the Mac saying why when it does not, then the other open sessions (routes/claude.ts). What was asked for
+// A session stopped on a limit going on on another account: this session alone moves to it, or, for all, the account
+// is picked for the Mac, this session moves to it, the Mac saying why when it does not, then the other open sessions
+// (routes/claude.ts). What was asked for
 // is said only once this session runs there, so it never reaches the Claude still on the old account.
 export function createAccountMove(api: Api, sessionId: string, send: (text: string) => void) {
   const listeners = new Set<() => void>();
-  let snapshot: AccountMoveSnapshot = { accounts: null, asking: null, moving: null, blocked: null, waiting: null, error: null };
+  let snapshot: AccountMoveSnapshot = { accounts: null, scope: 'this', asking: null, moving: null, blocked: null, waiting: null, error: null };
   const set = (patch: Partial<AccountMoveSnapshot>) => {
     snapshot = { ...snapshot, ...patch };
     listeners.forEach((l) => l());
@@ -63,7 +68,8 @@ export function createAccountMove(api: Api, sessionId: string, send: (text: stri
         () => {},
       ),
     offer: (text: string | null, typed = false) =>
-      set({ asking: typed && text !== null ? { text, typed } : { text, typed: false }, blocked: null, error: null }),
+      set({ asking: typed && text !== null ? { text, typed } : { text, typed: false }, scope: 'this', blocked: null, error: null }),
+    choose: (scope: MoveScope) => set({ scope, blocked: null, error: null }),
     // Not moved: what was typed, for the box to have again.
     dismiss() {
       const typed = snapshot.asking?.typed ? snapshot.asking.text : null;
@@ -77,10 +83,12 @@ export function createAccountMove(api: Api, sessionId: string, send: (text: stri
       if (!asking || !to || snapshot.moving !== null) return;
       set({ moving: id, blocked: null, error: null });
       try {
-        await api<ClaudeAccounts>('/api/claude/account', { method: 'PUT', json: { id }, idempotent: true });
-        await api<TermSession>(`/api/m/${MACHINE}/sessions/${sessionId}/move`, { method: 'POST', json: when && { when }, idempotent: true });
+        const all = snapshot.scope === 'all';
+        if (all) await api<ClaudeAccounts>('/api/claude/account', { method: 'PUT', json: { id }, idempotent: true });
+        const json = all ? when && { when } : { to: id, ...(when && { when }) };
+        await api<TermSession>(`/api/m/${MACHINE}/sessions/${sessionId}/move`, { method: 'POST', json, idempotent: true });
         set({ asking: null, moving: null, waiting: { email: to.email, text: asking.text } });
-        await api<ClaudeAccounts>('/api/claude/account/move', { method: 'POST', idempotent: true }).catch(() => {});
+        if (all) await api<ClaudeAccounts>('/api/claude/account/move', { method: 'POST', idempotent: true }).catch(() => {});
       } catch (e) {
         const atWork = e instanceof ApiError && !!e.code && AT_WORK.has(e.code);
         set({ moving: null, blocked: atWork ? id : null, error: errorText(e, t.failed) });

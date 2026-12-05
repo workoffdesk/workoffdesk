@@ -311,6 +311,20 @@ describe('the Claude accounts', () => {
     }
   });
 
+  it.each<[string, unknown, number, string]>([
+    ['an account that is not one', { to: '/nowhere/.claude-none' }, 409, 'account-unusable'],
+    ['an account that is not a folder', { to: 7 }, 400, 'to must be an account'],
+  ])('refuses to move one session to %s, and leaves it as it was', async (_, body, status, said) => {
+    const s = await (await api('/api/m/local/sessions', { method: 'POST', body: JSON.stringify({ kind: 'claude', cwd: dir }) })).json();
+    try {
+      const r = await api(`/api/m/local/sessions/${s.id}/move`, { method: 'POST', body: JSON.stringify(body) });
+      expect(r.status).toBe(status);
+      expect(JSON.stringify(await r.json())).toContain(said);
+    } finally {
+      await api(`/api/m/local/sessions/${s.id}`, { method: 'DELETE' });
+    }
+  });
+
   it("quits the Claudes on the Mac holding a session's conversation, and is done at once when none does", async () => {
     const s = await (await api('/api/m/local/sessions', { method: 'POST', body: JSON.stringify({ kind: 'claude', cwd: dir }) })).json();
     try {

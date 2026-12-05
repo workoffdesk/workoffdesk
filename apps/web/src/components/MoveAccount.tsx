@@ -26,7 +26,7 @@ export function LimitActions({ move, state }: Props) {
 // it, which goes once moved. Refused for something at work, it offers to move now or once that stops. onGiveBack: the
 // typed message, when not moved.
 export function MoveAccountSheet({ move, state, onGiveBack }: Props & { onGiveBack: (text: string) => void }) {
-  const { asking, accounts, moving, blocked, error } = state;
+  const { asking, accounts, scope, moving, blocked, error } = state;
   if (!asking || !accounts) return null;
   const close = () => {
     const typed = move.dismiss();
@@ -34,6 +34,18 @@ export function MoveAccountSheet({ move, state, onGiveBack }: Props & { onGiveBa
   };
   return (
     <Sheet title={asking.text === null ? t.switchAccount : t.moveAccountTitle} onClose={close}>
+      <div className="segments" role="radiogroup">
+        {(
+          [
+            ['this', t.moveScopeThis],
+            ['all', t.moveScopeAll],
+          ] as const
+        ).map(([value, label]) => (
+          <button key={value} className="segment" role="radio" aria-checked={scope === value} disabled={moving !== null} onClick={() => move.choose(value)}>
+            {label}
+          </button>
+        ))}
+      </div>
       {error && (
         <div className="alert" role="alert">
           {error}
@@ -59,7 +71,7 @@ export function MoveAccountSheet({ move, state, onGiveBack }: Props & { onGiveBa
           {moving === a.id && <span className="spinner small" aria-hidden />}
         </button>
       ))}
-      <p className="sheet-note">{t.moveAccountNote}</p>
+      <p className="sheet-note">{scope === 'all' ? t.moveAccountNote : t.moveAccountNoteThis}</p>
     </Sheet>
   );
 }

@@ -118,6 +118,12 @@ On the This Mac page, under the accounts and their note:
 - when sessions are on another account and none waits: a button, **Move N open sessions to this account**;
 - while some wait: *N sessions move once their reply is done*, the page asking again every 3 s until none do.
 
+In a session, the sheet for going on on another account (from a limit's note, a message typed while stopped on
+one, or the session's menu) chooses first, side by side, **This one only** or **All of them**, the first chosen each
+time it opens. This one only moves the session alone (`POST /api/m/:machine/sessions/:id/move` with `to`, above);
+all of them picks the account for the Mac, moves the session, then the other open sessions. The note under the
+accounts says which (added 2026-12-06).
+
 `createMacPage` gains `move()`; the page's words go in `libs/i18n` `settings`. Nothing changes in the iPhone
 app's native config, so its runtime stays the same.
 

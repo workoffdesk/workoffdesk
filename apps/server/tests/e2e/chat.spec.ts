@@ -671,15 +671,34 @@ test.describe('the chat', () => {
       await chat.getByRole('button', { name: '换个账号接着跑' }).click();
       const sheet = page.getByRole('dialog');
       await expect(sheet.getByRole('button', { name: /own@example\.com/ })).toHaveCount(0);
-      await expect(sheet).toContainText('开着的会话都会在那个账号上从停下的地方接着跑');
+      await expect(sheet.getByRole('radio', { name: '只改这个会话' })).toHaveAttribute('aria-checked', 'true');
+      await expect(sheet).toContainText('只有这个会话换到那个账号');
       await expect(sheet).not.toContainText('还没看到它的用量');
       await shot(page, '51-chat-limit-accounts');
       await sheet.getByRole('button', { name: /work@example\.com/ }).click();
       await expect(sheet).toBeHidden();
       await expect(chat.getByText('继续', { exact: true })).toBeVisible({ timeout: 20_000 });
       expect(await runsOn(page, id)).toBe('work@example.com');
+      // This session alone: the Mac's account, which new sessions start on, is left as it was.
+      const accounts = await (await api(page, 'GET', '/api/claude/accounts')).json();
+      expect(accounts).toMatchObject({ inUse: '', picked: false, moving: 0 });
+    });
+
+    test('goes on on another account with every open session and the new ones, when told to change them all', async ({ page }) => {
+      const id = await stopped(page);
+      const chat = page.getByTestId('chat');
+      await chat.getByRole('button', { name: '换个账号接着跑' }).click();
+      const sheet = page.getByRole('dialog');
+      await sheet.getByRole('radio', { name: '所有会话都改' }).click();
+      await expect(sheet).toContainText('开着的会话都会在那个账号上从停下的地方接着跑');
+      await shot(page, '62-chat-switch-all');
+      await sheet.getByRole('button', { name: /work@example\.com/ }).click();
+      await expect(sheet).toBeHidden();
+      await expect(chat.getByText('继续', { exact: true })).toBeVisible({ timeout: 20_000 });
+      expect(await runsOn(page, id)).toBe('work@example.com');
       const accounts = await (await api(page, 'GET', '/api/claude/accounts')).json();
       expect(accounts).toMatchObject({ elsewhere: 0, moving: 0 });
+      expect(accounts.inUse).toContain('.claude-work');
     });
 
     test('asks, of a message typed while stopped, whether to go on on another account first', async ({ page }) => {
@@ -709,7 +728,12 @@ test.describe('the chat', () => {
       await composer.fill('把按钮也改成蓝色');
       await composer.press('Enter');
       await sheet.getByRole('button', { name: /work@example\.com/ }).click();
-      await expect(sheet).toBeHidden();
+      // The /usage just typed may not be taken in yet; then it moves once it is.
+      const once = sheet.getByRole('button', { name: '等它停下再换' });
+      await expect(async () => {
+        if (await once.isVisible()) await once.click();
+        await expect(sheet).toBeHidden({ timeout: 500 });
+      }).toPass({ timeout: 10_000 });
       await expect(chat.getByText('把按钮也改成蓝色', { exact: true })).toBeVisible({ timeout: 20_000 });
       expect(await runsOn(page, id)).toBe('work@example.com');
     });
