@@ -1,0 +1,19 @@
+  One small thing: a long name is cut short on the little sign. Most names are two or three words,
+  so it rarely shows.
+
+✻ Worked for 3m 7s · done 6:47 AM
+
+ The spec is written and open in the text editor: ~/notes/2026-12-05-a-design-that-runs-very-long… ─
+❯ 
+────────────────────────────────────────────────────────────────────────────────────────────────────
+  me  some-branch  Opus 5.5  ctx:22%  5h:27%
+  ⏵⏵ bypass permissions on (shift+tab to cycle)
+
+
+
+
+
+
+
+
+

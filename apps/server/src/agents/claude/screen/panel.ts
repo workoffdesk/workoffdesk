@@ -44,7 +44,7 @@ export function parsePanel(screen: string, above = ''): Panel | null {
   let shown = screen.split('\n').map((l) => l.trimEnd());
   // A dialog opened while Claude works stands above the prompt rather than in its place: what is above
   // the prompt is a dialog only when its key hint is the last thing there.
-  const prompt = shown.findIndex((l, i) => i > 0 && isPromptTop(shown[i - 1].trim()) && PROMPT_LINE.test(l));
+  const prompt = shown.findIndex((l, i) => i > 0 && isPromptTop(shown[i - 1]) && PROMPT_LINE.test(l));
   if (prompt > 0) {
     shown = shown.slice(0, prompt - 1);
     while (shown.length && !shown[shown.length - 1]) shown.pop();
