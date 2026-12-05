@@ -217,7 +217,9 @@ export class Input {
   async paste(id: string, text: string): Promise<void> {
     await this.d.tmux.leaveCopyMode(tmuxName(id));
     if (!(await this.promptCleared(id))) throw new Error('what is typed at the prompt would not go aside');
-    await this.d.tmux.paste(tmuxName(id), text.replace(CONTROL, ''));
+    const clean = text.replace(CONTROL, '');
+    if (this.d.store.get().sessions[id]?.kind === 'claude') await this.d.claude.send(tmuxName(id), clean);
+    else await this.d.tmux.paste(tmuxName(id), clean);
   }
 
   private promptCleared(id: string): Promise<boolean> {

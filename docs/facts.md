@@ -308,7 +308,9 @@ Checked against the source on 2026-10-07 unless a line says otherwise.
 - Messages sent while Claude works go straight into Claude's own queue; while it starts, asks something,
   compacts or has ended, they wait on the Mac, in order. (`apps/server/src/sessions/outbox.ts`)
 - Pictures, videos and other files can be sent from the phone, up to 4 GB each, in 8 MB parts.
-  (`apps/server/src/uploads/fileUpload.ts`)
+  (`apps/server/src/uploads/fileUpload.ts`) A message of nothing but pictures is typed into Claude's prompt rather than
+  pasted, and Enter pressed once Claude shows it: pasted, Claude Code takes such a message in as the pictures a while
+  later and loses the Enter. (`apps/server/src/agents/claude/screen/screen.ts` `send`)
 - In the browser, a picture or a file pasted into the composer with nothing to type is added as one, as a
   screenshot copied on the Mac is; a paste that brings text goes in as text. (`libs/client/src/composer/pasted.ts`,
   `apps/web/src/components/Composer.tsx`)

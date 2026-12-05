@@ -313,3 +313,48 @@ describe('clearPrompt', () => {
     expect(t.did.filter((d) => d.startsWith('keys'))).toEqual([`keys s1 ${JSON.stringify(STASH)}`]);
   });
 });
+
+describe('send', () => {
+  const ENTER = '\r';
+  // Claude Code shows `text` typed at its prompt `after` ms after it was typed.
+  const typing = (after: number) => {
+    let shown = EMPTY;
+    const t = tmux({ styled: () => shown });
+    t.screen = async () => shown.replace(/\x1b\[[0-9;]*m/g, '');
+    t.sendRaw = async (name, keys) => {
+      t.did.push(`keys ${name} ${JSON.stringify(keys)}`);
+      if (keys !== ENTER) setTimeout(() => (shown = promptShowing(`\x1b[39m❯\xa0${keys}`)), after);
+    };
+    return t;
+  };
+
+  it.each([
+    ['a picture sent from the phone', '"/Users/someone/.workoffdesk/uploads/2026-12-05-143217-b158a3.jpg"'],
+    ['pictures', '"/Users/someone/.workoffdesk/uploads/2026-12-05-143217-b158a3.jpg" "/Users/someone/.workoffdesk/uploads/2026-12-05-143218-c158a3.png"'],
+    ['a path unquoted', '/Users/someone/Desktop/shot.PNG'],
+    ['a picture with a space in its name', '"/Users/someone/Desktop/Screen Shot 1.webp"'],
+  ])('types %s alone, which Claude Code would take in as the picture after a paste, and presses Enter once it shows', async (_, text) => {
+    const t = typing(80);
+    await claude(t).send('s1', text);
+    expect(t.did.filter((d) => d.startsWith('keys') || d.startsWith('paste'))).toEqual([`keys s1 ${JSON.stringify(text)}`, `keys s1 ${JSON.stringify(ENTER)}`]);
+    expect((await claude(t).typed('s1')), 'precondition: the Enter came after Claude showed it typed').toBe(text);
+  });
+
+  it.each([
+    ['words', 'look at this'],
+    ['a picture with words', '"/Users/someone/.workoffdesk/uploads/2026-12-05-143217-b158a3.jpg" 看看'],
+    ['a file', '"/Users/someone/.workoffdesk/uploads/2026-12-05-143217-b158a3/notes.pdf"'],
+    ['a video', '"/Users/someone/.workoffdesk/uploads/2026-12-05-143217-b158a3/clip.mov" (video: 3 stills, one every 2 s, in "/tmp/x/")'],
+    ['lines', '"/Users/someone/a.jpg"\n"/Users/someone/b.jpg"'],
+  ])('pastes %s, with Enter', async (_, text) => {
+    const t = typing(0);
+    await claude(t).send('s1', text);
+    expect(t.did).toEqual([`paste s1 ${text}`]);
+  });
+
+  it('presses Enter after a while even when Claude does not show it typed', async () => {
+    const t = typing(60_000);
+    await claude(t).send('s1', '"/Users/someone/a.jpg"');
+    expect(t.did.filter((d) => d.startsWith('keys'))).toEqual([`keys s1 ${JSON.stringify('"/Users/someone/a.jpg"')}`, `keys s1 ${JSON.stringify(ENTER)}`]);
+  });
+});

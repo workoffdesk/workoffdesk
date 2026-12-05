@@ -31,6 +31,12 @@ const PANEL_ABOVE = 200;
 const STASH = '\x13';
 const STASH_SHOWS_MS = 1000;
 const STASH_LOOK_MS = 50;
+// A message of nothing but pictures' paths, which Claude Code takes in as the pictures some time after it is
+// pasted, losing an Enter meanwhile; how long it is given to show once typed instead, looked at this often.
+const PICTURE = String.raw`(?:"[^"\n]+\.(?:png|jpe?g|gif|webp)"|[^\s"]+\.(?:png|jpe?g|gif|webp))`;
+const PICTURES_ONLY = new RegExp(String.raw`^[ \t]*${PICTURE}(?:[ \t]+${PICTURE})*[ \t]*$`, 'i');
+const TYPED_SHOWS_MS = 2000;
+const TYPED_LOOK_MS = 50;
 // Ctrl+B, Claude Code's key to send the tool at work to the background.
 const BACKGROUND = '\x02';
 // How much of a plan file is sent to be read on the phone.
@@ -79,6 +85,17 @@ export class ClaudeScreen {
       if ((await this.typed(name)) === null) return true;
     }
     return false;
+  }
+
+  // Sends a message to the prompt, followed by Enter. One of nothing but pictures' paths is typed, so that it goes
+  // as its words, and Enter is pressed once Claude shows them.
+  async send(name: string, text: string): Promise<void> {
+    if (!PICTURES_ONLY.test(text)) return this.tmux.paste(name, text);
+    await this.tmux.sendRaw(name, text);
+    for (let waited = 0; waited < TYPED_SHOWS_MS && (await this.typed(name)) === null; waited += TYPED_LOOK_MS) {
+      await new Promise((r) => setTimeout(r, TYPED_LOOK_MS));
+    }
+    await this.tmux.sendRaw(name, '\r');
   }
 
   async choices(name: string, parse = parseChoices): Promise<Choices | null> {
