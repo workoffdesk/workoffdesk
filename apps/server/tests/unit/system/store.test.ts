@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { envForHome, homeDir, tmuxSocketFor, writeJsonAtomic } from '../../../src/system/paths.js';
-import { Store, emptyState } from '../../../src/system/store.js';
+import { Store, emptyState, shownTitle, type SessionMeta } from '../../../src/system/store.js';
 
 const tmp = () => mkdtempSync(join(tmpdir(), 'ts-store-'));
 const mode = (p: string) => statSync(p).mode & 0o777;
@@ -166,5 +166,26 @@ describe('envForHome', () => {
     const env = envForHome({ PATH: '/bin', WORKOFFDESK_HOME: '/live', HOME: '/Users/a' }, '/tmp/throwaway');
     expect(env).toEqual({ PATH: '/bin', WORKOFFDESK_HOME: '/tmp/throwaway', HOME: '/tmp/throwaway' });
     expect(homeDir(env)).toBe('/tmp/throwaway');
+  });
+});
+
+describe('shownTitle', () => {
+  const meta = (o: Partial<SessionMeta>): SessionMeta => ({ title: 'proj', kind: 'claude', cwd: '/Users/me/proj', createdAt: 0, ...o });
+
+  it('is the name given here, else what its agent calls it, else the folder', () => {
+    expect(shownTitle(meta({ title: 'Fix it', named: true, customTitle: 'Other' }))).toBe('Fix it');
+    expect(shownTitle(meta({ customTitle: 'Renamed', aiTitle: 'Made up' }))).toBe('Renamed');
+    expect(shownTitle(meta({ aiTitle: 'Made up' }))).toBe('Made up');
+    expect(shownTitle(meta({}))).toBe('proj');
+  });
+
+  // Claude Code names a copy of a conversation after a recent message, with " (Branch)" after it.
+  it('is never a name Claude Code gave a copy, but the name of the conversation it is a copy of', () => {
+    const copied = meta({ title: 'ok (Branch)', named: false, customTitle: 'Branched session (Branch 2)', aiTitle: 'fine (Branch)' });
+    expect(shownTitle(copied, 'Login page')).toBe('Login page');
+    expect(shownTitle(copied)).toBe('proj');
+    expect(shownTitle(meta({ title: 'ok (Branch)', named: true }), 'Login page')).toBe('Login page');
+    expect(shownTitle(meta({ customTitle: 'Renamed at the Mac' }), 'Login page')).toBe('Renamed at the Mac');
+    expect(shownTitle(meta({ title: 'Video edits', named: false, customTitle: 'how far along (Branch)' }))).toBe('Video edits');
   });
 });

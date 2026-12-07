@@ -13,7 +13,7 @@ import { sqliteAvailable } from '../journal/db.js';
 import { Journal, type JournalLog, type Row } from '../journal/index.js';
 import { Conflict, InvalidRequest } from '../system/errors.js';
 import { projectOf } from '../system/project.js';
-import { shownTitle, type PastSession, type SessionMeta, type Store } from '../system/store.js';
+import { type PastSession, type SessionMeta, type Store } from '../system/store.js';
 import type { Tmux } from '../system/tmux.js';
 import { Accounts } from './machine/accounts.js';
 import { Moves } from './machine/moves.js';
@@ -205,12 +205,7 @@ export class LocalMachine implements Machine {
     const stale = known.filter((id) => !liveIds.has(id));
     if (stale.length) this.leave(stale);
     const sessions = live.map(({ id, ...t }) => {
-      const meta: SessionMeta = this.d.store.get().sessions[id] ?? {
-        title: t.name,
-        kind: 'shell',
-        cwd: '',
-        createdAt: t.created,
-      };
+      const meta: SessionMeta = this.d.store.get().sessions[id] ?? { title: t.name, kind: 'shell', cwd: '', createdAt: t.created };
       return { id, meta, activity: t.activity, panePid: t.panePid };
     });
     await this.p.status.followClaudes(sessions.flatMap((s) => (s.meta.kind === 'claude' && s.panePid ? [{ id: s.id, panePid: s.panePid }] : [])));
@@ -218,13 +213,14 @@ export class LocalMachine implements Machine {
     await Promise.all(sessions.map((s) => s.meta.kind === 'claude' && this.p.status.fillStatus(s.id)));
     for (const s of sessions) if (s.meta.kind === 'claude') this.p.status.look(s.id);
     for (const s of sessions) if (s.meta.kind === 'codex') this.p.status.lookCodex(s.id, s.meta);
-    for (const s of sessions) this.seen.set(s.id, s.activity);
     const past = this.d.store.get().past;
     const ids = `${[...liveIds].sort().join(',')}|${Object.keys(past).sort().join(',')}`;
     if (ids !== this.lastIds) {
       this.lastIds = ids;
       this.s.emit();
     }
+    for (const s of sessions) this.seen.set(s.id, s.activity);
+    await Promise.all([...sessions.map((s) => s.meta), ...Object.values(past)].map((meta) => this.p.naming.shown(meta)));
     const running = sessions.map((s) => this.toSession(s.id, s.meta, s.activity));
     const held = new Set(running.flatMap((s) => conversationOf(s) ?? []));
     const kept = Object.entries(past).flatMap(([id, p]) => (held.has(conversationOf(p) ?? '') ? [] : [this.toPast(id, p)]));
@@ -384,7 +380,7 @@ export class LocalMachine implements Machine {
     const project = projectOf(meta.cwd);
     return {
       id,
-      title: shownTitle(meta),
+      title: this.p.naming.shownNow(meta),
       kind: meta.kind,
       cwd: meta.cwd,
       claudeSessionId: meta.claudeSessionId,

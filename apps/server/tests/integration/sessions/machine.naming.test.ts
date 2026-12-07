@@ -146,3 +146,44 @@ describe('the name Claude writes into its transcript', () => {
     expect(store.get().sessions[s.id].naming).toBe('New name');
   });
 });
+
+// Going on with a conversation on another account, Claude Code copies it and names the copy after a recent message,
+// with " (Branch)" after it; the copy's records say which conversation it is of.
+describe('a session holding a copy Claude Code made of a conversation', () => {
+  const ORIGINAL = 'cccccccc-0000-4000-8000-000000000001';
+  const COPY = 'cccccccc-0000-4000-8000-000000000002';
+  const setup = async () => {
+    const projects = mkdtempSync(join(dir, 'p-'));
+    const { m, store } = make({ claudeArgs: RUNS, claudeProjectsRoot: projects });
+    const s = await m.createSession({ kind: 'claude', cwd: dir });
+    mkdirSync(join(projects, 'here'));
+    const put = (id: string, records: object[]) => writeFileSync(join(projects, 'here', `${id}.jsonl`), records.map((r) => `${JSON.stringify(r)}\n`).join(''));
+    put(ORIGINAL, [{ type: 'user', cwd: dir, message: { content: 'hello' } }, { type: 'custom-title', customTitle: 'Login page' }]);
+    put(COPY, [
+      { type: 'user', cwd: dir, sessionId: COPY, forkedFrom: { sessionId: ORIGINAL, messageUuid: 'm1' }, message: { content: 'hello' } },
+      { type: 'custom-title', customTitle: 'ok (Branch)', sessionId: COPY },
+    ]);
+    const title = async () => (await m.listSessions()).find((x) => x.id === s.id)?.title;
+    return { m, store, s, title };
+  };
+
+  it('is shown by the name of the conversation it is a copy of, not the name Claude Code gave the copy', async () => {
+    const { m, store, s, title } = await setup();
+    m.setClaudeSessionId(s.id, COPY);
+    await m.ingest(s.id);
+    expect(store.get().sessions[s.id].customTitle).toBeUndefined();
+    expect(await title()).toBe('Login page');
+  });
+
+  it('is shown so when names Claude Code gave copies were kept for it before', async () => {
+    const { store, s, title } = await setup();
+    store.update((st) => Object.assign(st.sessions[s.id], { claudeSessionId: COPY, title: 'fine (Branch)', named: false, customTitle: 'Branched session (Branch 2)' }));
+    expect(await title()).toBe('Login page');
+  });
+
+  it('is not given such a name to keep for its conversation', async () => {
+    const { m, store } = await setup();
+    store.update((st) => void (st.claudeNames[COPY] = 'ok (Branch)'));
+    expect(m.claudeName(COPY)).toBeNull();
+  });
+});

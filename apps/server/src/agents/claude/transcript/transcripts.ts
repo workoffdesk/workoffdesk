@@ -1,8 +1,9 @@
 import { open, readdir, readFile, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { basename, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { envelopeOf, eventOf, type ClaudeEvent, type TranscriptRecord } from './events.js';
 import { unhandled } from '../../events.js';
+import { ownName } from '../../../system/copyName.js';
 import { findTranscript } from './transcriptFile.js';
 
 // Claude Code's transcript format is undocumented: every field read here is
@@ -81,8 +82,42 @@ export async function oneClaudeSession(root: string, sessionId: string): Promise
 async function rowOf(f: { path: string; size: number; mtimeMs: number }): Promise<RecentClaudeSession | null> {
   const parsed = await parsedOnce(f);
   if (!parsed) return null;
-  const { saidAt, ...shown } = parsed;
-  return { sessionId: basename(f.path, '.jsonl'), ...shown, lastActivity: saidAt ?? Math.round(f.mtimeMs) };
+  const { saidAt, names: _names, from: _from, ...shown } = parsed;
+  const sessionId = basename(f.path, '.jsonl');
+  const title = await titleOf(f.path, parsed, new Set([sessionId]));
+  return { sessionId, ...shown, title, lastActivity: saidAt ?? Math.round(f.mtimeMs) };
+}
+
+type Parsed = NonNullable<Awaited<ReturnType<typeof parseTranscript>>>;
+
+// A conversation's name: the one it was given, else, for a copy Claude Code made, the name of the one it is a copy
+// of, else the title Claude made up for it, else its first words. seen: the conversations already gone back over.
+async function titleOf(path: string, parsed: Parsed, seen: Set<string>): Promise<string> {
+  const { names, from } = parsed;
+  const given = ownName(names.custom);
+  if (given) return given;
+  const original = from && !seen.has(from) ? await namedAs(path, from, seen) : null;
+  return original ?? ownName(names.ai) ?? names.first;
+}
+
+// For a conversation Claude Code copied, the name of the one it is a copy of; null for one not a copy, or whose
+// original is not kept; undefined while Claude Code keeps nothing of it.
+export async function originalName(root: string, sessionId: string): Promise<string | null | undefined> {
+  const path = await findTranscript(root, sessionId).catch(() => null);
+  const st = path ? await stat(path).catch(() => null) : null;
+  const parsed = path && st ? await parsedOnce({ path, size: st.size, mtimeMs: st.mtimeMs }) : null;
+  if (!path || !parsed) return undefined;
+  return parsed.from ? namedAs(path, parsed.from, new Set([sessionId])) : null;
+}
+
+// What the conversation by that id is called, looked for beside the one that names it first.
+async function namedAs(beside: string, sessionId: string, seen: Set<string>): Promise<string | null> {
+  seen.add(sessionId);
+  const near = join(dirname(beside), `${sessionId}.jsonl`);
+  const path = (await stat(near).then((s) => s.isFile(), () => false)) ? near : await findTranscript(dirname(dirname(beside)), sessionId).catch(() => null);
+  const st = path ? await stat(path).catch(() => null) : null;
+  const parsed = path && st ? await parsedOnce({ path, size: st.size, mtimeMs: st.mtimeMs }) : null;
+  return path && parsed ? titleOf(path, parsed, seen) : null;
 }
 
 // A conversation in a temporary folder is a throwaway run (a test, a probe), not work to come back to.
@@ -158,7 +193,14 @@ async function parsedOnce(f: { path: string; size: number; mtimeMs: number }) {
 }
 
 // saidAt: when the last message was said, by the person or Claude; null when no message carries a time.
-async function parseTranscript(path: string, size: number): Promise<(Omit<RecentClaudeSession, 'sessionId' | 'lastActivity'> & { saidAt: number | null }) | null> {
+// names: the last given it, the last Claude made up, and its first words; from: the conversation it is a copy of.
+type ParsedTranscript = Omit<RecentClaudeSession, 'sessionId' | 'lastActivity' | 'title'> & {
+  saidAt: number | null;
+  names: { custom: string | null; ai: string | null; first: string };
+  from: string | null;
+};
+
+async function parseTranscript(path: string, size: number): Promise<ParsedTranscript | null> {
   const records = await readRecords(path, size);
   if (!records.length) return null;
   const cwds: string[] = [];
@@ -168,7 +210,10 @@ async function parseTranscript(path: string, size: number): Promise<(Omit<Recent
   let lastPrompt: string | null = null;
   let automated = false;
   let saidAt: number | null = null;
+  let from: string | null = null;
+  const self = basename(path, '.jsonl');
   for (const r of records) {
+    from ??= copiedFrom(r);
     const e = eventOf(r);
     const envelope = envelopeOf(r);
     if (envelope.cwd) cwds.push(envelope.cwd);
@@ -185,8 +230,14 @@ async function parseTranscript(path: string, size: number): Promise<(Omit<Recent
     if (said) lastPrompt = said;
     if (!firstPrompt && e.k === 'claude:prompt') firstPrompt = said;
   }
-  const title = customTitle ?? aiTitle ?? (firstPrompt ? truncate(firstPrompt) : basename(path, '.jsonl').slice(0, 8));
-  return { cwd: conversationFolder(cwds), title, lastPrompt: lastPrompt && truncate(lastPrompt, LAST_PROMPT_MAX), automated, saidAt };
+  const names = { custom: customTitle, ai: aiTitle, first: firstPrompt ? truncate(firstPrompt) : self.slice(0, 8) };
+  return { cwd: conversationFolder(cwds), names, from, lastPrompt: lastPrompt && truncate(lastPrompt, LAST_PROMPT_MAX), automated, saidAt };
+}
+
+// The conversation a transcript's record says it was copied from, if it says.
+function copiedFrom(record: unknown): string | null {
+  const from = (record as { forkedFrom?: { sessionId?: unknown } } | null)?.forkedFrom?.sessionId;
+  return typeof from === 'string' && from ? from : null;
 }
 
 // Whether an event is something said, by the person or Claude, rather than a note or a record of Claude Code's.

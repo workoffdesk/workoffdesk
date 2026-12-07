@@ -194,6 +194,82 @@ describe('listRecentClaudeSessions', () => {
     });
   });
 
+  // Going on with a conversation on another account, Claude Code copies it, and names the copy after a recent message, or
+  // "Branched session", with " (Branch)" or " (Branch N)" after it. The copy's records say which conversation it is of.
+  describe('when Claude Code copied a conversation', () => {
+    const P1 = 'bbbbbbbb-0000-0000-0000-000000000001';
+    const P2 = 'bbbbbbbb-0000-0000-0000-000000000002';
+    const C1 = 'bbbbbbbb-0000-0000-0000-000000000003';
+    const put = (root: string, id: string, records: object[], mtime: number) => {
+      const f = join(root, '-p', `${id}.jsonl`);
+      writeFileSync(f, records.map(line).join(''));
+      utimesSync(f, mtime, mtime);
+    };
+    const copied = (from: string, ...records: object[]) => [
+      { type: 'user', cwd: '/Users/me/p', sessionId: '', forkedFrom: { sessionId: from, messageUuid: 'm1' }, message: { content: 'first question' } },
+      ...records,
+    ];
+    const names = async (build: (root: string) => void) => {
+      const root = mkdtempSync(join(tmpdir(), 'ts-claude-'));
+      mkdirSync(join(root, '-p'));
+      build(root);
+      const all = await listRecentClaudeSessions(root);
+      return Object.fromEntries(all.map((r) => [r.sessionId, r.title]));
+    };
+
+    it.each(['ok (Branch)', 'ok (Branch 2)', 'Branched session', 'Branched session (Branch)', 'Branched session (Branch 12)'])(
+      'names the copy as the one it is of, not %j',
+      async (copyName) => {
+        const got = await names((root) => {
+          put(root, P1, [{ type: 'user', cwd: '/Users/me/p', message: { content: 'hi' } }, { type: 'custom-title', customTitle: 'Login page' }], 1000);
+          put(root, C1, copied(P1, { type: 'custom-title', customTitle: copyName }, { type: 'agent-name', agentName: copyName }), 2000);
+        });
+        expect(got[P1]).toBe('Login page');
+        expect(got[C1]).toBe('Login page');
+      },
+    );
+
+    it('goes back over copies of copies to the first name, a title Claude made up included', async () => {
+      const got = await names((root) => {
+        put(root, P1, [{ type: 'user', cwd: '/Users/me/p', message: { content: 'hi' } }, { type: 'ai-title', aiTitle: 'Blog SEO push' }], 1000);
+        put(root, P2, copied(P1, { type: 'custom-title', customTitle: 'fine (Branch)' }), 2000);
+        put(root, C1, copied(P2, { type: 'custom-title', customTitle: 'fine (Branch 2)' }), 3000);
+      });
+      expect(got[C1]).toBe('Blog SEO push');
+    });
+
+    it('keeps a name given to the copy itself', async () => {
+      const got = await names((root) => {
+        put(root, P1, [{ type: 'user', cwd: '/Users/me/p', message: { content: 'hi' } }, { type: 'custom-title', customTitle: 'Login page' }], 1000);
+        put(root, C1, copied(P1, { type: 'custom-title', customTitle: 'ok (Branch)' }, { type: 'custom-title', customTitle: 'Login page, part two' }), 2000);
+      });
+      expect(got[C1]).toBe('Login page, part two');
+    });
+
+    it('names a copy whose first is gone, or which names itself, by what it has, a made-up copy name never', async () => {
+      const got = await names((root) => {
+        put(root, C1, copied(P1, { type: 'custom-title', customTitle: 'ok (Branch)' }), 2000);
+        put(root, P2, copied(P2, { type: 'custom-title', customTitle: 'ok (Branch)' }), 3000);
+      });
+      expect(got[C1]).toBe('first question');
+      expect(got[P2]).toBe('first question');
+    });
+
+    it('goes round a loop of copies without end', async () => {
+      const got = await names((root) => {
+        put(root, P1, copied(P2, { type: 'custom-title', customTitle: 'a (Branch)' }), 1000);
+        put(root, P2, copied(P1, { type: 'custom-title', customTitle: 'b (Branch)' }), 2000);
+      });
+      expect(got[P1]).toBe('first question');
+      expect(got[P2]).toBe('first question');
+    });
+
+    it('names no conversation by such a name, a copy or not', async () => {
+      const got = await names((root) => put(root, P1, [{ type: 'user', cwd: '/Users/me/p', message: { content: 'hi' } }, { type: 'custom-title', customTitle: 'Git (Branch)' }], 1000));
+      expect(got[P1]).toBe('hi');
+    });
+  });
+
   describe('the last prompt', () => {
     const said = async (...records: object[]) => {
       const root = mkdtempSync(join(tmpdir(), 'ts-claude-'));

@@ -100,7 +100,14 @@ Checked against the source on 2026-10-07 unless a line says otherwise.
   new Claude session id, while the original stays with the account that started it (`apps/server/src/agents/claude/screen/accountCopy.ts`).
   The session keeps the name it had and gives it the copy with `/rename`, over the one Claude gives a copy (its first
   prompt and "(Branch)") (`apps/server/src/sessions/machine/lifecycle.ts` `moveClaude`; tested in
-  `apps/server/tests/integration/sessions/machine.moves.test.ts`). A session
+  `apps/server/tests/integration/sessions/machine.moves.test.ts`).
+  A name Claude Code gives a copy of a conversation (one ending in "(Branch)" or "(Branch N)", or "Branched session") is
+  never shown or kept as a name: a copy, whose records name the conversation it was copied from, goes by that one's name,
+  over copies of copies, in the list of sessions here and in the list of conversations on the Mac
+  (`apps/server/src/system/copyName.ts`, `apps/server/src/agents/claude/transcript/transcripts.ts` `originalName`,
+  `apps/server/src/sessions/machine/naming.ts` `shown`; tested in
+  `apps/server/tests/unit/agents/claude/transcript/transcripts.test.ts` and
+  `apps/server/tests/integration/sessions/machine.naming.test.ts`). A session
   started from a terminal is not moved by this (only by its own limit note, below), and a move is refused before any account is picked. The mark to move
   is kept in the store across restarts. (`apps/server/src/sessions/machine/moves.ts`,
   `apps/server/src/sessions/machine/lifecycle.ts` `moveClaude`, `apps/server/src/sessions/control.ts`,

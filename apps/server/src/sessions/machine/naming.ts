@@ -1,3 +1,5 @@
+import { originalName } from '../../agents/claude/transcript/transcripts.js';
+import { ownTitle, shownTitle, type SessionMeta } from '../../system/store.js';
 import { tmuxName } from '../sessionName.js';
 import { nameConversation, type MachineDeps, type MachineState, type Parts } from './state.js';
 
@@ -13,12 +15,31 @@ export class Naming {
   private run: Promise<void> | null = null;
   private again = false;
   private cancel: (() => void) | null = null;
+  // Per conversation Claude Code copied, the name of the one it is a copy of; null for one that is not a copy.
+  private readonly originals = new Map<string, string | null>();
 
   constructor(
     private readonly s: MachineState,
     private readonly d: MachineDeps,
     private readonly p: Parts,
   ) {}
+
+  // What a session is called, a copy Claude Code made of its conversation going by the original's name, looked for
+  // while the session has no name of its own, until its conversation is found.
+  async shown(meta: SessionMeta): Promise<string> {
+    const sid = meta.kind === 'claude' ? meta.claudeSessionId : undefined;
+    const root = this.d.claudeProjectsRoot;
+    if (sid && root && !ownTitle(meta) && !this.originals.has(sid)) {
+      const found = await originalName(root, sid).catch(() => undefined);
+      if (found !== undefined) this.originals.set(sid, found);
+    }
+    return this.shownNow(meta);
+  }
+
+  // What a session is called, as last looked for.
+  shownNow(meta: SessionMeta): string {
+    return shownTitle(meta, meta.claudeSessionId && this.originals.get(meta.claudeSessionId));
+  }
 
   // A running session named here, the name on its way to its agent.
   name(id: string, name: string): void {

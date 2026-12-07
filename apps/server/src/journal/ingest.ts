@@ -2,6 +2,7 @@ import { sentWords, type ChatItem } from '../agents/claude/transcript/chat.js';
 import { eventOf } from '../agents/claude/transcript/events.js';
 import { findTranscript, idItems, linesFrom } from '../agents/claude/transcript/transcriptFile.js';
 import { queueInTranscript } from '../agents/claude/transcript/turn.js';
+import { ownName } from '../system/copyName.js';
 import type { JournalDb, MessageRow } from './db.js';
 import { backgroundRunning, liveShown, taskList } from './derive.js';
 
@@ -110,7 +111,8 @@ function titleIn(line: string, found: Titles): void {
     return;
   }
   const e = eventOf(v);
-  if (e.k !== 'claude:title' || !e.text.trim()) return;
+  // A name Claude Code gave a copy of the conversation is not one it was given.
+  if (e.k !== 'claude:title' || !ownName(e.text.trim())) return;
   if (e.by === 'person') found.custom = e.text;
   else found.ai = e.text;
 }

@@ -380,6 +380,19 @@ describe('Journal', () => {
   });
 
   describe('ingest', () => {
+    it('reports no name Claude Code gave a copy of a conversation as one it was given', async () => {
+      const t = transcript();
+      const { j, titled } = open({ root: t.root });
+      t.prompt('fix it');
+      t.add({ type: 'custom-title', customTitle: 'fix it (Branch)' });
+      t.add({ type: 'custom-title', customTitle: 'Branched session (Branch 2)' });
+      await j.ingest(S, CONV);
+      expect(titled).toEqual([[S, {}, true]]);
+      t.add({ type: 'custom-title', customTitle: 'Login fix' });
+      await j.ingest(S, CONV);
+      expect(titled.at(-1)).toEqual([S, { custom: 'Login fix' }, false]);
+    });
+
     it('takes each whole line once, from where it stopped, and leaves one still being written', async () => {
       const t = transcript();
       const { j, titled } = open({ root: t.root });

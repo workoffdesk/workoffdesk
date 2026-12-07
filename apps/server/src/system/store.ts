@@ -1,5 +1,6 @@
 import { readFileSync, statSync } from 'node:fs';
 import { basename } from 'node:path';
+import { ownName } from './copyName.js';
 import { writeJsonAtomic } from './paths.js';
 
 export type User = { username: string; hash: string };
@@ -75,11 +76,17 @@ export type SessionMeta = {
 // something last happened in it.
 export type PastSession = SessionMeta & { lastActivity: number };
 
-// What a session is called: the name given it, else what its agent calls the conversation, else its
-// directory's name. One kept without named was given its name unless that is the directory's.
-export function shownTitle(meta: SessionMeta): string {
+// What a session is called: the name given it, else what its agent calls the conversation, else, for a copy Claude
+// Code made of a conversation, the name of the one it is a copy of (original), else its directory's name. One kept
+// without named was given its name unless that is the directory's. A name Claude Code gave a copy is none of these.
+export function shownTitle(meta: SessionMeta, original?: string | null): string {
+  return ownTitle(meta) || original || ownName(meta.title) || basename(meta.cwd) || meta.cwd;
+}
+
+// The name given a session, or the one its agent gave the conversation; none when it has neither.
+export function ownTitle(meta: SessionMeta): string | undefined {
   const named = meta.named ?? meta.title !== (basename(meta.cwd) || meta.cwd);
-  return named ? meta.title : (meta.customTitle ?? meta.aiTitle ?? meta.title);
+  return (named && ownName(meta.title)) || ownName(meta.customTitle) || ownName(meta.aiTitle);
 }
 
 // One of a plan's limits: the share used, and when it resets.

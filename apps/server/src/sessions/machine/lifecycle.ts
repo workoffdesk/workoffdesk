@@ -9,7 +9,8 @@ import type { Titles } from '../../journal/ingest.js';
 import { expandHome, isDir } from '../../system/dirs.js';
 import { Conflict, InvalidRequest, NotFound } from '../../system/errors.js';
 import { m } from '../../system/messages.js';
-import { shownTitle, type SessionMeta } from '../../system/store.js';
+import { ownName } from '../../system/copyName.js';
+import type { SessionMeta } from '../../system/store.js';
 import { quitAgent, shellBusy } from '../panes.js';
 import { tmuxName } from '../sessionName.js';
 import { environmentOf, fromTerminal } from '../terminalEnv.js';
@@ -126,7 +127,7 @@ export class Lifecycle {
       await this.quitOnMac(sid, id, forceMac).catch(stay);
       const pane = await this.d.tmux.panePid(tmuxName(id)).catch(() => undefined);
       if (!pane || !(await quitAgent(pane, MOVE_QUIT_MS))) stay(new Error(`its Claude did not quit within ${MOVE_QUIT_MS / 1000} seconds, and it stays on its account`));
-      const name = shownTitle(this.d.store.get().sessions[id] ?? meta);
+      const name = await this.p.naming.shown(this.d.store.get().sessions[id] ?? meta);
       const session = await this.restartClaude(id, { resumeId: sid, account: to });
       void goOnAsCopy(this.d.claude, tmuxName(id)).then((copied) => copied && this.p.naming.name(id, name));
       return session;
@@ -384,7 +385,7 @@ export class Lifecycle {
   }
 
   claudeName(claudeSessionId: string): string | null {
-    return this.d.store.get().claudeNames[claudeSessionId] ?? null;
+    return ownName(this.d.store.get().claudeNames[claudeSessionId]) ?? null;
   }
 }
 

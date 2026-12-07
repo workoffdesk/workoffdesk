@@ -314,12 +314,19 @@ describe('LocalMachine, a session moved to the account in use going on as a copy
 
   // Claude, started again on another account than its conversation's, asks to copy it here, then to confirm; the
   // copy goes on under an id of its own, which Claude names for its first prompt.
+  // A conversation copied before, on another move, goes by the name of the one it is a copy of.
   it.each([
     ['its agent gave it', { named: false, customTitle: 'Fix the login' }],
     ['it was given here', { named: true }],
+    ['of the conversation it is a copy of', { title: 'ok (Branch 2)', named: false, customTitle: 'ok (Branch)' }],
   ])('keeps the name %s, given the copy too', async (_, kept) => {
     const { m, store } = make({ claudeArgs: AS_SHELL, claudeAccounts: accounts(), claudeProjectsRoot: projects });
-    const { id } = await onDefault(m);
+    const { id, sid } = await onDefault(m);
+    const original = randomUUID();
+    mkdirSync(join(projects, 'here'), { recursive: true });
+    const put = (at: string, records: object[]) => writeFileSync(join(projects, 'here', `${at}.jsonl`), records.map((l) => `${JSON.stringify(l)}\n`).join(''));
+    put(original, [{ type: 'user', cwd: dir, message: { content: 'hello' } }, { type: 'custom-title', customTitle: 'Fix the login' }]);
+    put(sid, [{ type: 'user', cwd: dir, sessionId: sid, forkedFrom: { sessionId: original, messageUuid: 'm1' }, message: { content: 'hello' } }]);
     store.update((st) => Object.assign(st.sessions[id], { title: 'Fix the login', ...kept }));
     const title = async () => (await m.listSessions()).find((s) => s.id === id)?.title;
     expect(await title(), 'precondition: the name it has').toBe('Fix the login');
