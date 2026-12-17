@@ -59,6 +59,34 @@ describe('typedOn', () => {
     expect(typedOn(screen, styled)).toBeNull();
   });
 
+  // Claude Code 2.1.349 with the light theme draws its suggestion and example in a grey of its own instead.
+  it.each([
+    ['in the light theme\'s 256-colour grey', '\x1b[38;5;240mcommit this\x1b[39m'],
+    ['in another 256-colour grey of the cube', '\x1b[38;5;102mcommit this\x1b[39m'],
+    ['in bright black, as ANSI themes draw it', '\x1b[90mcommit this\x1b[39m'],
+    ['in a true-colour grey', '\x1b[38;2;153;153;153mcommit this\x1b[39m'],
+    ['in grey along with dim turned off', '\x1b[2m\x1b[38;5;240mcommit\x1b[22m this\x1b[0m'],
+  ])('does not take a suggestion drawn %s for text typed', (_, styled) => {
+    expect(typedOn(withPrompt('commit this'), `\x1b[39m❯\u00a0${styled}\n`)).toBeNull();
+  });
+
+  it.each([
+    ['its grey turned off', '\x1b[38;5;240mfix\x1b[39m it'],
+    ['a reset', '\x1b[90mfix\x1b[0m it'],
+    ['a colour that is not grey', '\x1b[38;5;240mfix\x1b[38;5;33m it\x1b[39m'],
+    ['one of the basic colours', '\x1b[90mfix\x1b[31m it\x1b[39m'],
+  ])('finds text typed after %s', (_, styled) => {
+    expect(typedOn(withPrompt('fix it'), `\x1b[39m❯\u00a0${styled}\n`)).toBe('fix it');
+  });
+
+  it.each([
+    ['a 256-colour blue', '\x1b[38;5;33m/clear\x1b[39m'],
+    ['a true colour', '\x1b[38;2;215;119;87m/clear\x1b[39m'],
+    ['red', '\x1b[31m/clear\x1b[39m'],
+  ])('finds text typed in %s', (_, styled) => {
+    expect(typedOn(withPrompt('/clear'), `\x1b[39m❯\u00a0${styled}\n`)).toBe('/clear');
+  });
+
   it('finds text typed in front of a dimmed word', () => {
     expect(typedOn(withPrompt('fix it'), '\x1b[39m❯\u00a0fix \x1b[2mit\x1b[0m\n')).toBe('fix it');
   });
@@ -76,5 +104,29 @@ describe('typedOn', () => {
 describe('suggestionOn', () => {
   it("does not take the hint shown while a message waits in Claude's queue for something to say", () => {
     expect(suggestionOn('\x1b[38;5;241m❯\u00a0\x1b[2m\x1b[39mPress up to edit queued messages\x1b[0m\n')).toBeNull();
+  });
+
+  it.each([
+    ['dimmed', '\x1b[2mcommit this\x1b[0m'],
+    ["in the light theme's grey", '\x1b[38;5;240mcommit this\x1b[39m'],
+    ['in bright black', '\x1b[90mcommit this\x1b[39m'],
+    ['dimmed word by word', '\x1b[2mcommit\x1b[0m \x1b[2mthis\x1b[0m'],
+  ])('finds what Claude suggests saying next, drawn %s', (_, styled) => {
+    expect(suggestionOn(`\x1b[39m❯\u00a0${styled}\n`)).toBe('commit this');
+  });
+
+  it.each([
+    ['dimmed', '\x1b[2mTry "fix lint errors"\x1b[0m'],
+    ["in the light theme's grey", '\x1b[38;5;240mTry "how do I log an error?"\x1b[39m'],
+  ])('does not take the example on a fresh prompt, drawn %s, for something to say', (_, styled) => {
+    expect(suggestionOn(`\x1b[39m❯\u00a0${styled}\n`)).toBeNull();
+  });
+
+  it.each([
+    ['text typed', '\x1b[39m❯\u00a0half a thought\n'],
+    ['text typed in front of a grey word', '\x1b[39m❯\u00a0fix \x1b[38;5;240mit\x1b[39m\n'],
+    ['an empty prompt', '\x1b[39m❯\u00a0\n'],
+  ])('finds nothing suggested over %s', (_, styled) => {
+    expect(suggestionOn(styled)).toBeNull();
   });
 });
