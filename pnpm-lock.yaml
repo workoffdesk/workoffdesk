@@ -146,6 +146,9 @@ importers:
       web-push:
         specifier: ^3.6.7
         version: 3.6.7(supports-color@8.1.1)
+      ws:
+        specifier: 8.22.0
+        version: 8.22.0
     devDependencies:
       '@eslint/js':
         specifier: ^9.39.3
@@ -186,9 +189,6 @@ importers:
       vitest:
         specifier: 4.1.11
         version: 4.1.11(@types/node@20.19.9)(vite@6.4.4(@types/node@20.19.9)(lightningcss@1.33.0)(terser@5.51.2)(tsx@4.23.13)(yaml@2.9.1))
-      ws:
-        specifier: 8.22.0
-        version: 8.22.0
 
   apps/web:
     dependencies:
