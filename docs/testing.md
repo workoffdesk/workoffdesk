@@ -263,7 +263,7 @@ Every test file is listed under the risks it guards; one that guards several is 
 - Deploying and rolling back: `apps/server/tests/integration/ops/release.test.ts`,
   `apps/server/tests/unit/ops/build.test.ts`, `apps/server/tests/unit/package/scripts.test.ts`,
   `apps/server/tests/unit/ops/lastOp.test.ts`, `apps/server/tests/integration/http/routes/mac.test.ts`,
-  `apps/server/tests/unit/package/publish.test.ts`
+  `apps/server/tests/unit/package/publish.test.ts`, `apps/server/tests/unit/package/dependencies.test.ts`
 - The iPhone app's updates: `apps/server/tests/integration/http/routes/appUpdate.test.ts`,
   `apps/server/tests/unit/ios-update/appUpdate.test.ts`, `apps/server/tests/unit/scripts/build-app-update.test.ts`,
   `apps/server/tests/unit/ios-update/bundlePatch.test.ts`, `apps/mobile/tests/app.config.test.mjs`,
