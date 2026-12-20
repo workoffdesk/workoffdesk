@@ -904,6 +904,10 @@ span.pill-part { display: inline-flex; align-items: center; }
 .reply-actions button { padding: 4px 0; border: 0; background: none; font: inherit; font-size: calc(13px * var(--text-scale)); color: var(--muted); }
 .sess-group { display: flex; align-items: baseline; gap: 6px; margin: 0; padding: 18px 16px 6px; background: var(--bg); font-size: calc(15px * var(--text-scale)); font-weight: 600; color: var(--text); }
 .sess-group small { font-weight: 400; color: var(--muted); }
+/* The heading of a group that folds: the whole heading is the button, its chevron at the end. */
+.sess-fold { display: flex; flex: 1; align-items: baseline; gap: 6px; border: 0; background: transparent; padding: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.sess-fold svg { width: 16px; height: 16px; margin-left: auto; align-self: center; color: var(--muted); transform: rotate(180deg); transition: transform 0.15s; }
+.sess-fold[aria-expanded='true'] svg { transform: rotate(-90deg); }
 .sess-badge { flex: none; padding: 1px 6px; border-radius: 6px; font-size: calc(11px * var(--text-scale)); font-weight: 600; line-height: 1.5; }
 .sess-badge.waiting { color: var(--waiting); background: color-mix(in srgb, var(--waiting) 16%, transparent); }
 .chat-bg { flex: none; align-self: stretch; border: 1px solid var(--border); border-radius: 12px; background: var(--surface-2); padding: 8px 12px; display: flex; align-items: flex-start; gap: 8px; font-size: calc(14px * var(--text-scale)); }

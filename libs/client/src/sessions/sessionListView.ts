@@ -1,6 +1,6 @@
 import { t } from '@workoffdesk/i18n';
 import type { TermSession } from '../base/api';
-import type { GroupingChoice } from '../settings/choices';
+import type { EndedChoice, GroupingChoice } from '../settings/choices';
 import { dirName, shortPath } from '../model/format';
 
 // Whether a session fits what was typed in the search: its title or folder holds it, in any case.
@@ -10,8 +10,9 @@ export const matches = (s: TermSession, query: string) => {
 };
 
 // cwd: the folder the group is of, a git repository's main folder or a folder outside git; null for a group
-// whose heading names no folder (the ended ones, or all of them when the list is not grouped).
-export type SessionGroup = { cwd: string | null; title: string | null; sessions: TermSession[] };
+// whose heading names no folder (the ended ones, or all of them when the list is not grouped). fold: for a group
+// its heading opens and folds, whether it is folded (its sessions then left out) and how many it holds.
+export type SessionGroup = { cwd: string | null; title: string | null; sessions: TermSession[]; fold?: { folded: boolean; count: number } };
 export type ListView = { sorted: TermSession[] | null; shown: TermSession[]; groups: SessionGroup[] };
 
 // Nothing runs in it: its agent quit, in the terminal left behind or gone from tmux with it (a past one).
@@ -22,10 +23,10 @@ const projectOf = (s: TermSession) => s.project ?? s.cwd;
 
 // The session list as both apps show it: the newest first, those that fit the search; the pinned ones first, the
 // one pinned last on top, with no heading (their rows have a colour of their own); those running by project, the
-// one worked in last first, or as one when not grouped; then those that have ended in one group of their own. The
-// running go without a heading when they are one project, or all of them when not grouped. sorted is null while
-// the list is loading.
-export function listView(sessions: TermSession[] | null, query: string, grouping: GroupingChoice): ListView {
+// one worked in last first, or as one when not grouped; then those that have ended in one group of their own, folded
+// to its heading as chosen (endedList), but for a search, which shows what fits. The running go without a heading when
+// they are one project, or all of them when not grouped. sorted is null while the list is loading.
+export function listView(sessions: TermSession[] | null, query: string, grouping: GroupingChoice, endedList: EndedChoice): ListView {
   const sorted = sessions && [...sessions].sort((a, b) => b.lastActivity - a.lastActivity);
   const shown = sorted?.filter((s) => matches(s, query)) ?? [];
   const pinned = shown.filter((s) => s.pinned).sort((a, b) => b.pinned! - a.pinned!);
@@ -46,7 +47,11 @@ export function listView(sessions: TermSession[] | null, query: string, grouping
     groups.push(...projects);
   }
   const over = rest.filter(ended);
-  if (over.length) groups.push({ cwd: null, title: t.endedSessions, sessions: over });
+  if (over.length && query.trim()) groups.push({ cwd: null, title: t.endedSessions, sessions: over });
+  else if (over.length) {
+    const folded = endedList === 'folded';
+    groups.push({ cwd: null, title: t.endedSessions, sessions: folded ? [] : over, fold: { folded, count: over.length } });
+  }
   return { sorted, shown, groups };
 }
 

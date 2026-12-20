@@ -1,6 +1,6 @@
 import type { Api } from '@workoffdesk/client/base/api';
 import { LOADING, type Listed } from '@workoffdesk/client/base/listed';
-import type { createGroupingChoice, createLanguageChoice, createThemeChoice, GroupingChoice, LanguageChoice, ThemeChoice } from '@workoffdesk/client/settings/choices';
+import type { createEndedChoice, createGroupingChoice, createLanguageChoice, createThemeChoice, GroupingChoice, LanguageChoice, ThemeChoice } from '@workoffdesk/client/settings/choices';
 import { fetchLogins, fetchPasskeys, type LoginRow, type PasskeyRow } from '@workoffdesk/client/settings/signIns';
 import { t } from '@workoffdesk/i18n';
 import { useEffect, useState } from 'react';
@@ -36,6 +36,13 @@ export function useGrouping(choice: ReturnType<typeof createGroupingChoice>) {
   useEffect(() => choice.follow(setGrouping), [choice]);
   const groupings: Record<GroupingChoice, string> = { project: t.groupByProject, none: t.notGrouped };
   return { grouping, groupings, pickGrouping: (v: GroupingChoice) => choice.keep(v) };
+}
+
+// Whether the session list's ended sessions are folded under their heading, and opening or folding them.
+export function useEndedList(choice: ReturnType<typeof createEndedChoice>) {
+  const [endedList, setEndedList] = useState(choice.get());
+  useEffect(() => choice.follow(setEndedList), [choice]);
+  return { endedList, toggleEnded: () => choice.keep(choice.get() === 'folded' ? 'open' : 'folded') };
 }
 
 // This server's passkeys and signed-in devices, loaded with the page and again after each change (`load`); a

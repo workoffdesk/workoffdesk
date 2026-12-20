@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createGroupingChoice, createLanguageChoice, createThemeChoice, GROUPINGS, LANGUAGES, THEMES } from '../../src/settings/choices';
+import { createEndedChoice, createGroupingChoice, createLanguageChoice, createThemeChoice, ENDED, GROUPINGS, LANGUAGES, THEMES } from '../../src/settings/choices';
 import type { KeyValue } from '../../src/base/platform';
 import { brokenStorage, memoryStorage } from '../helpers/fakes';
 
@@ -9,6 +9,7 @@ describe.each<[string, (storage: KeyValue) => Choice, string, readonly string[],
   ['theme', createThemeChoice, 'workoffdesk.theme', THEMES, 'eye', 'system'],
   ['language', createLanguageChoice, 'workoffdesk.language', LANGUAGES, 'zh', 'system'],
   ['list grouping', createGroupingChoice, 'workoffdesk.listGrouping', GROUPINGS, 'none', 'project'],
+  ['ended sessions', createEndedChoice, 'workoffdesk.endedSessions', ENDED, 'open', 'folded'],
 ])('the %s choice', (_, create, key, options, other, usual) => {
   it('is the usual one until one is chosen', () => {
     expect(create(memoryStorage()).get()).toBe(usual);

@@ -19,7 +19,7 @@ import { createSnippets } from '@workoffdesk/client/composer/snippets';
 import { accountsOnStart, addressesOf, DEMO_LOGIN, foldAccounts, isDemo, learnedAddresses, sameAccount, type Login } from '@workoffdesk/client/demo/account';
 import { createDemoMac } from '@workoffdesk/client/demo/demoMac';
 import { lang } from '@workoffdesk/i18n';
-import { createGroupingChoice, createThemeChoice } from '@workoffdesk/client/settings/choices';
+import { createEndedChoice, createGroupingChoice, createThemeChoice } from '@workoffdesk/client/settings/choices';
 import { createTextSize } from '@workoffdesk/client/settings/textSize';
 import * as Clipboard from 'expo-clipboard';
 import Constants from 'expo-constants';
@@ -164,6 +164,7 @@ export const keyBar = createKeyBar(storage);
 export const textSize = createTextSize(storage);
 export const themeChoice = createThemeChoice(storage);
 export const groupingChoice = createGroupingChoice(storage);
+export const endedChoice = createEndedChoice(storage);
 export const snippets = createSnippets(storage);
 
 const newMessageId = () => messageId(getRandomBytes(MESSAGE_ID_BYTES));

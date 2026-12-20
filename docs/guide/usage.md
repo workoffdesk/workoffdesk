@@ -24,7 +24,9 @@ pinned last first, however the others move as they work. The pin is kept on the 
 when the session ends or is gone on with. **Unpin** is in the same place.
 
 A Claude or Codex session stays in the list after it ends, whether you ended it, its agent quit, or the Mac
-restarted: it moves to the **Ended** group at the end of the list, its picture faded, and it opens to the conversation, kept on the Mac, with **Continue this
+restarted: it moves to the **Ended** group at the end of the list, its picture faded. The group is folded to its
+heading and how many it holds; tap the heading to open or fold it again, and each device keeps the way you left it. A
+search shows the ended sessions that fit it either way. An ended session opens to the conversation, kept on the Mac, with **Continue this
 conversation** to go on with it in the same session. It is kept even after Claude Code deletes the conversation's
 transcript (after 30 days, unless `cleanupPeriodDays` is set longer), though it can then only be read. Swipe a
 row left (or hold it) for **End session** on a running one or **Delete** on an ended one; deleting

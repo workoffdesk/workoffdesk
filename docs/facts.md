@@ -306,6 +306,10 @@ Checked against the source on 2026-10-07 unless a line says otherwise.
 - The list shows the sessions that have ended (gone from tmux, or their agent quit) after the running ones, in one
   group of their own, the newest first. (`libs/client/src/sessions/sessionListView.ts` `listView`,
   `libs/client/tests/sessions/sessionListView.test.ts`)
+- The ended group is folded to its heading and count unless opened; opening or folding it is kept on that device,
+  and a search shows the ended that fit it, folded or not. (`libs/client/src/sessions/sessionListView.ts` `listView`,
+  `libs/client/src/settings/choices.ts` `createEndedChoice`, `libs/client/tests/sessions/sessionListView.test.ts`,
+  `libs/client/tests/settings/choices.test.ts`, `apps/server/tests/e2e/sessions.spec.ts`)
 - Claude Code deletes a transcript at startup once it is older than `cleanupPeriodDays`, 30 days unless set; a past
   session whose transcript is gone is refused going on with (`409 conversation-gone`) and can still be read.
   Codex keeps its rollouts under `~/.codex/sessions/`. (`docs/design/2026-10-11-session-history.md`,

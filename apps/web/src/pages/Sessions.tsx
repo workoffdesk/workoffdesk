@@ -10,12 +10,12 @@ import { RenameSheet } from '../components/RenameSheet';
 import { listTime } from '@workoffdesk/client/model/format';
 import { folderBeside, listView } from '@workoffdesk/client/sessions/sessionListView';
 import { ACTION_PX, gestureOf, rowShift, staysOpen } from '@workoffdesk/client/sessions/rowSwipe';
-import { IconGear, IconHistory, IconPlus, IconSearch, IconChat, IconCode, IconTerminal } from '../icons';
+import { IconBack, IconGear, IconHistory, IconPlus, IconSearch, IconChat, IconCode, IconTerminal } from '../icons';
 import { navigate } from '../router';
 import { useSessions } from '../sessions';
 import { seen, sessionList, storage, visibility } from '../platform';
-import { groupingChoice } from '../looks';
-import { useGrouping } from '@workoffdesk/react/settings';
+import { endedChoice, groupingChoice } from '../looks';
+import { useEndedList, useGrouping } from '@workoffdesk/react/settings';
 import { t } from '@workoffdesk/i18n';
 
 const link = (to: string) => (e: React.MouseEvent) => {
@@ -141,7 +141,8 @@ export function Sessions({ current }: { current?: string } = {}) {
   const [deleting, setDeleting] = useState<TermSession | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const { grouping } = useGrouping(groupingChoice);
-  const { sorted, shown, groups } = listView(sessions && shownHere(sessions, mac), query, grouping);
+  const { endedList, toggleEnded } = useEndedList(endedChoice);
+  const { sorted, shown, groups } = listView(sessions && shownHere(sessions, mac), query, grouping, endedList);
   const unread = sorted ? seen.unreadOf(sorted) : new Set<string>();
   const leave = (s: TermSession) => {
     setProblem(null);
@@ -194,11 +195,21 @@ export function Sessions({ current }: { current?: string } = {}) {
       {shown.length > 0 && (
         <div className="sess-list">
           {groups.map((g) => [
-            g.title && (
-              <h2 key={`g-${g.cwd ?? g.title}`} className="sess-group">
-                {g.title}
-                <small>{g.sessions.length}</small>
+            g.fold ? (
+              <h2 key={`g-${g.title}`} className="sess-group">
+                <button className="sess-fold" aria-expanded={!g.fold.folded} onClick={toggleEnded}>
+                  {g.title}
+                  <small>{g.fold.count}</small>
+                  <IconBack />
+                </button>
               </h2>
+            ) : (
+              g.title && (
+                <h2 key={`g-${g.cwd ?? g.title}`} className="sess-group">
+                  {g.title}
+                  <small>{g.sessions.length}</small>
+                </h2>
+              )
             ),
             ...g.sessions.map((s) => (
             <Row

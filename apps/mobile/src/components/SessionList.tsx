@@ -5,13 +5,13 @@ import { isDemo } from '@workoffdesk/client/demo/account';
 import { pinAction } from '@workoffdesk/client/sessions/pin';
 import { folderBeside, listView, type SessionGroup } from '@workoffdesk/client/sessions/sessionListView';
 import { t } from '@workoffdesk/i18n';
-import { useGrouping } from '@workoffdesk/react/settings';
+import { useEndedList, useGrouping } from '@workoffdesk/react/settings';
 import { router } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { useEffect, useMemo, useState } from 'react';
 import { Alert, Pressable, SectionList, StyleSheet, Text, View } from 'react-native';
 import { useUpdateReady } from '../appUpdate';
-import { api, auth, groupingChoice, seen, sessionList, storage, visibility } from '../client';
+import { api, auth, endedChoice, groupingChoice, seen, sessionList, storage, visibility } from '../client';
 import { useLogin, useSessions } from '../hooks';
 import { scrollHolds } from '../scrollHold';
 import { useTheme, type Theme } from '../theme';
@@ -56,7 +56,8 @@ export function SessionList({ query, current = null }: { query: string; current?
   const [held, setHeld] = useState(false);
   const [holdScroll] = useState(() => scrollHolds(setHeld));
   const { grouping } = useGrouping(groupingChoice);
-  const { sorted, groups } = listView(sessions ? shownHere(sessions, mac) : null, query, grouping);
+  const { endedList, toggleEnded } = useEndedList(endedChoice);
+  const { sorted, groups } = listView(sessions ? shownHere(sessions, mac) : null, query, grouping, endedList);
   const unread = sorted ? seen.unreadOf(sorted) : new Set<string>();
   const sections: Section[] = groups.map((g) => ({ group: g, title: g.title, data: g.sessions }));
   const actions = (s: TermSession): RowAction[] => [
@@ -98,10 +99,17 @@ export function SessionList({ query, current = null }: { query: string; current?
             holdScroll={holdScroll}
           />
         )}
-        renderSectionHeader={({ section }) =>
-          section.title ? (
+        renderSectionHeader={({ section: { group } }) =>
+          group.fold ? (
+            <Pressable accessibilityRole="button" accessibilityState={{ expanded: !group.fold.folded }} style={st.foldHead} onPress={toggleEnded}>
+              <Text style={[rs.group, st.foldTitle]}>
+                {group.title} <Text style={rs.groupCount}>{group.fold.count}</Text>
+              </Text>
+              <SymbolView name={group.fold.folded ? 'chevron.right' : 'chevron.down'} tintColor={theme.c.muted} size={14} />
+            </Pressable>
+          ) : group.title ? (
             <Text style={rs.group}>
-              {section.title} <Text style={rs.groupCount}>{section.data.length}</Text>
+              {group.title} <Text style={rs.groupCount}>{group.sessions.length}</Text>
             </Text>
           ) : null
         }
@@ -188,6 +196,9 @@ const styles = ({ c, fs }: Theme) =>
     demo: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, margin: 16, padding: 12, borderRadius: 12, backgroundColor: c.surface },
     demoText: { flexShrink: 1, color: c.text, fontSize: fs(14) },
     demoGo: { color: c.accent, fontSize: fs(14), fontWeight: '600' },
+    // The heading of a group that folds: the row's own heading, with the chevron at its end.
+    foldHead: { flexDirection: 'row', alignItems: 'flex-end', paddingRight: 16, backgroundColor: c.bg },
+    foldTitle: { flex: 1 },
     hint: { fontSize: fs(12), color: c.muted, paddingTop: 8, paddingBottom: 24, paddingHorizontal: 16 },
     center: { textAlign: 'center', color: c.muted, fontSize: fs(15), paddingVertical: 40 },
     empty: { alignItems: 'center', gap: 10, paddingVertical: 56, paddingHorizontal: 16, opacity: 0.9 },

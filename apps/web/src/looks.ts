@@ -1,4 +1,4 @@
-import { createGroupingChoice, createLanguageChoice, createThemeChoice, type ThemeChoice } from '@workoffdesk/client/settings/choices';
+import { createEndedChoice, createGroupingChoice, createLanguageChoice, createThemeChoice, type ThemeChoice } from '@workoffdesk/client/settings/choices';
 import { storage } from './storage';
 
 // The colours and the language chosen in Settings, as the phone has them (apps/mobile/src/theme.ts and
@@ -7,6 +7,7 @@ import { storage } from './storage';
 export const themeChoice = createThemeChoice(storage);
 export const languageChoice = createLanguageChoice(storage);
 export const groupingChoice = createGroupingChoice(storage);
+export const endedChoice = createEndedChoice(storage);
 
 const language = languageChoice.get();
 if (language !== 'system') (globalThis as { workoffdeskLanguage?: string }).workoffdeskLanguage = language;

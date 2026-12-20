@@ -267,11 +267,16 @@ test.describe('the session list', () => {
       const row = page.getByTestId('session-card').filter({ hasText: 'project-a' });
       await swipeRow(page, row, -120);
       await page.getByRole('button', { name: '结束会话' }).click();
+      // The ended are folded under their heading until it is opened.
+      const ended = page.getByRole('button', { name: /^已结束/ });
+      await expect(row).toHaveCount(0);
+      await ended.click();
       await expect(row).toHaveCount(1);
       await expect(row.locator('.avatar.mac')).toBeVisible();
       // Read back from the Mac rather than from what this page remembers.
       await page.evaluate(() => localStorage.clear());
       await page.reload();
+      await ended.click();
       await expect(row.locator('.avatar.mac')).toBeVisible();
       await shot(page, '58-past-session');
 
@@ -305,6 +310,46 @@ test.describe('the session list', () => {
       const listed: { id: string }[] = await (await api(page, 'GET', '/api/m/local/sessions')).json();
       expect(listed.map((s) => s.id)).not.toContain(id);
     });
+  });
+
+  test('folds the ended under their heading, opens them as chosen and keeps that, and finds them by a search', async ({ page }) => {
+    await login(page);
+    await clearSessions(page);
+    for (let i = 0; i < 2; i++) {
+      await newClaude(page);
+      await page.getByRole('button', { name: '返回' }).click();
+    }
+    const cards = page.getByTestId('session-card');
+    await expect(cards).toHaveCount(2);
+    await swipeRow(page, cards.first(), -120);
+    await page.getByRole('button', { name: '结束会话' }).click();
+
+    const ended = page.getByRole('button', { name: /^已结束/ });
+    await expect(ended).toHaveAttribute('aria-expanded', 'false');
+    await expect(ended).toContainText('1');
+    await expect(cards).toHaveCount(1);
+    await expect(cards.locator('.avatar.mac')).toHaveCount(0);
+    await shot(page, '59-ended-folded');
+
+    await ended.click();
+    await expect(ended).toHaveAttribute('aria-expanded', 'true');
+    await expect(cards).toHaveCount(2);
+    await expect(cards.locator('.avatar.mac')).toHaveCount(1);
+    await shot(page, '60-ended-open');
+    // Kept on this device from one visit to the next.
+    await page.reload();
+    await expect(ended).toHaveAttribute('aria-expanded', 'true');
+    await expect(cards).toHaveCount(2);
+
+    await ended.click();
+    await expect(cards).toHaveCount(1);
+    // A search shows the ended that fit it, folded or not, and nothing to fold while it is on.
+    await page.getByRole('searchbox', { name: '搜索' }).fill('project');
+    await expect(cards.locator('.avatar.mac')).toHaveCount(1);
+    await expect(ended).toHaveCount(0);
+    await page.getByRole('searchbox', { name: '搜索' }).fill('');
+    await expect(ended).toHaveAttribute('aria-expanded', 'false');
+    await expect(cards).toHaveCount(1);
   });
 
   test('finds every other conversation on the Mac from the clock, by day and by a search', async ({ page }) => {

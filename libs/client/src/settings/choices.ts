@@ -47,3 +47,8 @@ export const GROUPINGS = ['project', 'none'] as const;
 export type GroupingChoice = (typeof GROUPINGS)[number];
 // How the session list is shown: by git repository, or as one list.
 export const createGroupingChoice = (storage: KeyValue) => createChoice(storage, 'workoffdesk.listGrouping', GROUPINGS);
+
+export const ENDED = ['folded', 'open'] as const;
+export type EndedChoice = (typeof ENDED)[number];
+// Whether the ended sessions show under their heading in the session list, or only the heading does.
+export const createEndedChoice = (storage: KeyValue) => createChoice(storage, 'workoffdesk.endedSessions', ENDED);
