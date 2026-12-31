@@ -242,7 +242,9 @@ Checked against the source on 2026-10-07 unless a line says otherwise.
 - `workoffdesk attach` joins a session from the Mac's terminal; `workoffdesk claude` and `workoffdesk codex`
   start a Claude or Codex session in the current folder and join it. (`apps/server/src/commands/attach.ts`, `apps/server/src/commands/open.ts`)
 - `workoffdesk attach` without an id lists the running sessions, then the ended ones with a conversation, latest
-  first. An ended one picked goes on with its conversation the way the phone's **Continue this conversation** does,
+  first, each on one line of the window: all the running ones, and as many ended ones as fit above the question, with
+  how many more there are; `workoffdesk attach --all`, or output that is not a terminal, lists every one.
+  (`apps/server/src/commands/attach.ts` `pickerLines`) An ended one picked goes on with its conversation the way the phone's **Continue this conversation** does,
   through the server, and is joined. (`apps/server/src/commands/attach.ts` `attachChoices`, `apps/server/src/sessions/control.ts` `askToGoOn`)
 - In a Mac terminal attached to a session, the wheel scrolls back; a drag, double click or triple click selects,
   copies what it selected and leaves it selected; a click lets go of it, back to what the program shows unless

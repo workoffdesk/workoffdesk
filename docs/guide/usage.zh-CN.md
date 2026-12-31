@@ -150,6 +150,7 @@ workoffdesk account use <邮箱|目录> --this    # 在会话里跑：只搬这�
 ```bash
 workoffdesk attach        # 选一个会话
 workoffdesk attach <id>   # 直接接上那一个
+workoffdesk attach --all  # 从所有已结束的会话里挑，不只是窗口放得下的最近几个
 workoffdesk claude        # 在当前目录开一个 Claude 会话，并接上
 workoffdesk claude --resume <id>   # 同上，续上那个对话
 workoffdesk codex         # 在当前目录开一个 Codex 会话，并接上

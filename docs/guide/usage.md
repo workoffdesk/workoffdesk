@@ -184,6 +184,7 @@ workoffdesk account use <email|folder> --this   # inside a session: move only it
 ```bash
 workoffdesk attach        # pick a session
 workoffdesk attach <id>   # join that one
+workoffdesk attach --all  # pick from every ended session, not only the latest the window holds
 workoffdesk claude        # start Claude in this folder as a session, and join it
 workoffdesk claude --resume <id>   # the same, resuming that conversation
 workoffdesk codex         # start Codex in this folder as a session, and join it
