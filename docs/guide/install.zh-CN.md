@@ -112,7 +112,8 @@ workoffdesk doctor
 apps/mac/scripts/build-app.sh      # 生成 apps/mac/build/WorkOffDesk.app
 ```
 
-这个 App 只签给这台 Mac 用;挪到「应用程序」里打开即可。
+这个 App 只签给这台 Mac 用;挪到「应用程序」里打开即可。打开它(或在它运行时再打开一次)时，服务停着就会启动;
+在菜单里点了停止，服务就一直停着，直到再打开这个 App。
 
 ## 卸载
 

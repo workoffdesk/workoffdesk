@@ -121,7 +121,8 @@ It reads and does everything with the `workoffdesk` command (`status --json`, `a
 apps/mac/scripts/build-app.sh      # makes apps/mac/build/WorkOffDesk.app
 ```
 
-The app is signed for this Mac only; move it to `/Applications` and open it.
+The app is signed for this Mac only; move it to `/Applications` and open it. Opening it, or opening it again while it
+runs, starts the service when it is stopped; Stop in its menu keeps it stopped until the app is opened again.
 
 ## Uninstall
 

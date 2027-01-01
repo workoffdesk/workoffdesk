@@ -52,17 +52,21 @@ public final class Model: ObservableObject {
     }
   }
 
-  public func refresh() async {
+  // The status read now, or nil when there is no CLI or it could not be read.
+  @discardableResult
+  public func refresh() async -> Status? {
     cli = cli ?? find()
     followActivity()
-    guard let cli else { return }
+    guard let cli else { return nil }
     do {
       let status = try await cli.status()
       self.status = status
       error = nil
       accounts = status.running ? try? await cli.accounts() : nil
+      return status
     } catch {
       self.error = error.localizedDescription.isEmpty ? words.couldNotRead : error.localizedDescription
+      return nil
     }
   }
 
@@ -82,6 +86,13 @@ public final class Model: ObservableObject {
     NotificationCenter.default.addObserver(forName: NSApplication.willTerminateNotification, object: nil, queue: nil) { _ in activity.stop() }
     activity.start()
     self.activity = activity
+  }
+
+  // Opening the app, or opening it again, leaves an installed service running: started when the status read now
+  // says stopped, never on one read before or one that could not be read. A start under way is not repeated
+  // (perform refuses a second command).
+  public func opened() async {
+    if await refresh()?.running == false { await perform("start") }
   }
 
   // start, stop or restart, each waiting until the service answers or says why not.

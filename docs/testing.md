@@ -277,7 +277,8 @@ Every test file is listed under the risks it guards; one that guards several is 
 - The This Mac page and the menu bar app: `libs/client/tests/mac/macPage.test.ts`,
   `apps/mac/Tests/WorkOffDeskKitTests/CLITests.swift`, `apps/mac/Tests/WorkOffDeskKitTests/StatusTests.swift`,
   `apps/mac/Tests/WorkOffDeskKitTests/QRTests.swift`, `apps/mac/Tests/WorkOffDeskKitTests/AccountsTests.swift`,
-  `apps/mac/Tests/WorkOffDeskKitTests/ActivityWatchTests.swift`, `apps/mac/Tests/WorkOffDeskUITests/MenuBarMarkTests.swift`
+  `apps/mac/Tests/WorkOffDeskKitTests/ActivityWatchTests.swift`, `apps/mac/Tests/WorkOffDeskUITests/MenuBarMarkTests.swift`,
+  `apps/mac/Tests/WorkOffDeskUITests/OpenedTests.swift`
 
 ### What the person reads and touches
 

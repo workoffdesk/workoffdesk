@@ -169,7 +169,8 @@ Checked against the source on 2026-10-07 unless a line says otherwise.
   `apps/server/tests/unit/agents/claude/transcript/transcripts.test.ts`,
   `apps/server/tests/integration/http/app.claude.test.ts`)
 - The menu bar app (`apps/mac`, macOS 13 or later) runs `workoffdesk status --json` when its menu opens and
-  every minute, and `start`, `stop` and `restart` when asked. It finds the command in `~/.local/bin`, then
+  every minute, and `start`, `stop` and `restart` when asked; opened, or opened again while it runs, it runs
+  `start` when the status read then says the service is stopped (`docs/design/2027-01-02-open-the-app-to-start.md`). It finds the command in `~/.local/bin`, then
   `/opt/homebrew/bin` and `/usr/local/bin`. Its icon shows running, a problem, or stopped; while running, it is
   the app's mark, with a bar across its screen while any session is working or compacting, followed through
   `workoffdesk activity --json` (`docs/design/2026-10-11-menu-bar-working.md`); the menu shows
@@ -177,7 +178,7 @@ Checked against the source on 2026-10-07 unless a line says otherwise.
   Open in Browser, Open Logs Folder, Open at Login; with two or more Claude accounts and the service running,
   the accounts (`workoffdesk account --json`), a click picking one, and moving the open sessions to it.
   `apps/mac/scripts/build-app.sh` builds it as
-  `WorkOffDesk.app`, signed ad hoc for this Mac only. (`apps/mac/Sources`, `apps/mac/Tests`)
+  `WorkOffDesk.app`, with the iPhone app's icon, signed ad hoc for this Mac only. (`apps/mac/Sources`, `apps/mac/Tests`)
 
 ## Security
 
