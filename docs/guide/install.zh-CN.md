@@ -115,6 +115,15 @@ apps/mac/scripts/build-app.sh      # 生成 apps/mac/build/WorkOffDesk.app
 这个 App 只签给这台 Mac 用;挪到「应用程序」里打开即可。打开它(或在它运行时再打开一次)时，服务停着就会启动;
 在菜单里点了停止，服务就一直停着，直到再打开这个 App。
 
+要把 App 给别人用，就构建一个用你的 Developer ID 签名、经苹果公证的磁盘映像，Intel 和 Apple 芯片的 Mac 都能用:
+
+```bash
+apps/mac/scripts/release-mac.sh    # 生成 apps/mac/build/WorkOffDesk-<版本>.dmg 和它的 .sha256
+```
+
+需要钥匙串里有 Developer ID Application 证书，以及 iPhone 发版用的那把 App Store Connect API 密钥;
+它读哪些变量写在脚本开头。加 `--no-notarize` 只签名、不公证。
+
 ## 卸载
 
 ```bash

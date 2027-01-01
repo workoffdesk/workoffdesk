@@ -178,7 +178,9 @@ Checked against the source on 2026-10-07 unless a line says otherwise.
   Open in Browser, Open Logs Folder, Open at Login; with two or more Claude accounts and the service running,
   the accounts (`workoffdesk account --json`), a click picking one, and moving the open sessions to it.
   `apps/mac/scripts/build-app.sh` builds it as
-  `WorkOffDesk.app`, with the iPhone app's icon, signed ad hoc for this Mac only. (`apps/mac/Sources`, `apps/mac/Tests`)
+  `WorkOffDesk.app`, with the iPhone app's icon, signed ad hoc for this Mac only; `apps/mac/scripts/release-mac.sh`
+  builds it for arm64 and x86_64, signs it with a Developer ID and the hardened runtime, and notarizes and staples
+  it in `WorkOffDesk-<version>.dmg` (`docs/design/2027-01-02-mac-app-dmg.md`). (`apps/mac/Sources`, `apps/mac/Tests`)
 
 ## Security
 

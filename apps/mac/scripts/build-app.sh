@@ -1,14 +1,23 @@
-#!/bin/sh
+#!/bin/bash
 # Builds WorkOffDesk.app, the menu bar app, into apps/mac/build: an agent with no Dock icon, signed ad hoc,
-# which runs on this Mac. Handing it to others needs a Developer ID signature and notarization.
-set -eu
+# which runs on this Mac. release-mac.sh makes one others can open.
+set -euo pipefail
 
 here="$(cd "$(dirname "$0")/.." && pwd)"
 version="$(sed -n 's/^  "version": "\(.*\)",$/\1/p' "$here/../server/package.json")"
 app="$here/build/WorkOffDesk.app"
+bundle_id="${WORKOFFDESK_MAC_BUNDLE_ID:-local.workoffdesk.menubar}"
 
-swift build --package-path "$here" -c release --product WorkOffDeskMenu
-bin="$(swift build --package-path "$here" -c release --show-bin-path)/WorkOffDeskMenu"
+# --universal: for Intel Macs too (release-mac.sh), not only this one's kind.
+arch=()
+case "${1:-}" in
+  --universal) arch=(--arch arm64 --arch x86_64) ;;
+  '') ;;
+  *) echo "usage: build-app.sh [--universal]" >&2; exit 1 ;;
+esac
+
+swift build --package-path "$here" -c release ${arch[@]+"${arch[@]}"} --product WorkOffDeskMenu
+bin="$(swift build --package-path "$here" -c release ${arch[@]+"${arch[@]}"} --show-bin-path)/WorkOffDeskMenu"
 
 rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
@@ -34,7 +43,7 @@ cat > "$app/Contents/Info.plist" <<PLIST
   <key>CFBundleIconFile</key>
   <string>AppIcon</string>
   <key>CFBundleIdentifier</key>
-  <string>local.workoffdesk.menubar</string>
+  <string>$bundle_id</string>
   <key>CFBundleName</key>
   <string>WorkOffDesk</string>
   <key>CFBundlePackageType</key>

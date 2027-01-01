@@ -124,6 +124,16 @@ apps/mac/scripts/build-app.sh      # makes apps/mac/build/WorkOffDesk.app
 The app is signed for this Mac only; move it to `/Applications` and open it. Opening it, or opening it again while it
 runs, starts the service when it is stopped; Stop in its menu keeps it stopped until the app is opened again.
 
+To hand the app to others, build a disk image signed with your Developer ID and notarized by Apple, for Intel
+and Apple silicon Macs:
+
+```bash
+apps/mac/scripts/release-mac.sh    # makes apps/mac/build/WorkOffDesk-<version>.dmg and its .sha256
+```
+
+It needs a Developer ID Application certificate in the keychain and the App Store Connect API key the iPhone
+release uses; the variables it reads are listed at the top of the script. `--no-notarize` stops after signing.
+
 ## Uninstall
 
 ```bash
