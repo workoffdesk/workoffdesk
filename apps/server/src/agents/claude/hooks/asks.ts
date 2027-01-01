@@ -1,8 +1,10 @@
 import { randomUUID } from 'node:crypto';
 import type { Always, Answer, Ask } from '../../types.js';
 import { toolSummary } from '../transcript/chat.js';
+import type { Dialog } from './dialogs.js';
 
-// Tools whose dialog says more than yes or no (Claude's questions, its plan): left to the screen.
+// Tools whose dialog says more than yes or no (Claude's questions, its plan): the phone reads them off the
+// screen, and its answer goes to the hook when it can say it (dialogs.ts).
 const ON_SCREEN = new Set(['AskUserQuestion', 'ExitPlanMode']);
 const DETAIL_MAX = 4000;
 // A prompt is let go a little before its hook would be stopped (PERMISSION_HOLD_S in hooks.ts), so the
@@ -32,6 +34,7 @@ export function askedOf(payload: PermissionPayload): string {
 // ending without one (Claude Code stopped it: No or Esc at the Mac).
 export type HeldHook = { reply(output: object | null): void; onGone(cb: () => void): void };
 
+type HeldDialog = Dialog & { hook: HeldHook; timer: NodeJS.Timeout };
 type Held = { ask: Ask; call: string; suggestions: Record<string, unknown>[]; hook: HeldHook; timer: NodeJS.Timeout };
 
 // The permission prompts Claude Code's PermissionRequest hooks hold open for the phone, per session. The
@@ -39,6 +42,8 @@ type Held = { ask: Ask; call: string; suggestions: Record<string, unknown>[]; ho
 // over when the phone answers it, the Mac does, or the turn moves on without it.
 export class PermissionAsks {
   private readonly held = new Map<string, Held[]>();
+  // The one dialog on screen per session, Claude's question or plan, whose hook waits for an answer.
+  private readonly dialogs = new Map<string, HeldDialog>();
 
   // changed: a session's asks came or went.
   constructor(private readonly changed: (termId: string) => void = () => {}) {}
@@ -48,6 +53,10 @@ export class PermissionAsks {
   hold(termId: string, payload: PermissionPayload, hook: HeldHook): Ask | null {
     const tool = typeof payload.tool_name === 'string' ? payload.tool_name : '';
     const input = isRecord(payload.tool_input) ? payload.tool_input : null;
+    if (input && (tool === 'AskUserQuestion' || tool === 'ExitPlanMode')) {
+      this.holdDialog(termId, { tool, input, given: {} }, hook);
+      return null;
+    }
     if (!tool || !input || ON_SCREEN.has(tool)) {
       hook.reply(null);
       return null;
@@ -60,6 +69,40 @@ export class PermissionAsks {
     this.held.set(termId, list);
     this.changed(termId);
     return ask;
+  }
+
+  // Claude's question or plan on screen, when its hook is held.
+  dialog(termId: string): Dialog | undefined {
+    const d = this.dialogs.get(termId);
+    return d && { tool: d.tool, input: d.input, given: d.given };
+  }
+
+  // An answer sent from here to a question before the one now on screen.
+  keep(termId: string, question: string, answer: string): void {
+    const d = this.dialogs.get(termId);
+    if (d) d.given = { ...d.given, [question]: answer };
+  }
+
+  // False when the dialog is over.
+  replyDialog(termId: string, output: object): boolean {
+    const d = this.takeDialog(termId);
+    d?.hook.reply(output);
+    return !!d;
+  }
+
+  private holdDialog(termId: string, dialog: Dialog, hook: HeldHook): void {
+    this.takeDialog(termId)?.hook.reply(null);
+    const held: HeldDialog = { ...dialog, hook, timer: setTimeout(() => this.takeDialog(termId, held)?.hook.reply(null), HOLD_MS).unref() };
+    this.dialogs.set(termId, held);
+    hook.onGone(() => this.takeDialog(termId, held));
+  }
+
+  private takeDialog(termId: string, which?: HeldDialog): HeldDialog | undefined {
+    const d = this.dialogs.get(termId);
+    if (!d || (which && d !== which)) return undefined;
+    this.dialogs.delete(termId);
+    clearTimeout(d.timer);
+    return d;
   }
 
   list(termId: string): Ask[] {
@@ -83,13 +126,16 @@ export class PermissionAsks {
 
   // The tool of a prompt ran (or failed): it was allowed at the Mac, and its hook waits on nothing.
   toolDone(termId: string, tool: unknown, input: unknown): void {
-    if (typeof tool !== 'string' || !isRecord(input)) return;
+    if (typeof tool !== 'string') return;
+    if (this.dialogs.get(termId)?.tool === tool) this.takeDialog(termId)?.hook.reply(null);
+    if (!isRecord(input)) return;
     const call = callKey(tool, input);
     this.take(termId, (h) => h.call === call)?.hook.reply(null);
   }
 
   // The turn is over or the session gone: nothing it held is asked any more.
   endAll(termId: string): void {
+    this.takeDialog(termId)?.hook.reply(null);
     for (const h of this.held.get(termId) ?? []) {
       clearTimeout(h.timer);
       h.hook.reply(null);

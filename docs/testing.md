@@ -172,7 +172,8 @@ Every test file is listed under the risks it guards; one that guards several is 
 ### Keys reach only what the phone was shown
 
 - Server: `apps/server/tests/unit/agents/claude/screen/screen.test.ts`,
-  `apps/server/tests/unit/agents/claude/screen/choices.test.ts`, `apps/server/tests/integration/http/routes/chat.test.ts`,
+  `apps/server/tests/unit/agents/claude/screen/choices.test.ts`, `apps/server/tests/unit/agents/claude/hooks/dialogs.test.ts`,
+  `apps/server/tests/integration/http/routes/chat.test.ts`,
   `apps/server/tests/integration/sessions/machine.test.ts`, `apps/server/tests/integration/system/tmux.test.ts`,
   `apps/server/tests/integration/sessions/control.test.ts`, `apps/server/tests/integration/sessions/machine.sending.test.ts`,
   `apps/server/tests/integration/sessions/machine.naming.test.ts`, `apps/server/tests/unit/agents/claude/screen/prompt.test.ts`

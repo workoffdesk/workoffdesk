@@ -111,7 +111,8 @@ up. The phone keeps a copy of what it has read, so reopening a session is instan
 
 - **Questions and permission prompts** become a card of options. A permission is answered on a tap; a question's
   option is picked with a tap and sent with **Submit**, so a tap that missed is not an answer. Either way the Mac
-  reads the screen again, and presses only if the options are still the same. **Write your own answer** moves to
+  reads the screen again, and answers only if the options are still the same: Claude's question or plan goes
+  to Claude Code through its hook, anything else as the keys you would press. **Write your own answer** moves to
   that option; you type the answer in the composer.
 - **Questions with several answers** are ticked in the card and sent in one go.
 - **Panels** opened by slash commands (`/usage`, `/config`, `/model`…) show as a card, with a bar above the

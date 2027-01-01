@@ -328,7 +328,9 @@ Checked against the source on 2026-10-07 unless a line says otherwise.
 - The phone shows the conversation read from Claude Code's transcript, not a terminal.
   (`apps/server/src/agents/claude/transcript/chat.ts`)
 - Questions, permission prompts and multi-select questions become cards; the server reads the screen again
-  before pressing anything, and presses nothing if the choices changed. (`apps/server/src/agents/claude/screen/choices.ts`)
+  before answering, and answers nothing if the choices changed; Claude's question and plan are answered through
+  the `PermissionRequest` hook Claude Code holds open for them, anything else by keys.
+  (`apps/server/src/agents/claude/screen/choices.ts`, `apps/server/src/agents/claude/hooks/dialogs.ts`)
 - Panels opened by slash commands (`/usage`, `/config`, `/model`…) are shown as a card with a close button.
   (`apps/server/src/agents/claude/screen/panel.ts`)
 - Messages sent while Claude works go straight into Claude's own queue; while it starts, asks something,

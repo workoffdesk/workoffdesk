@@ -40,8 +40,8 @@ context / limits / cost / model / effort (status line, `claude/usage.ts`).
 | # | Structured source | What it gives | Can it answer? | Confidence |
 |---|---|---|---|---|
 | 1 | `PermissionRequest` hook | `tool_name`, `tool_input`, `permission_suggestions` (no `tool_use_id`) | Yes: `allow` / `deny` with `message`, `updatedPermissions` for "always allow" | **Probed**, see below. Default command-hook timeout 600 s; workoffdesk sets 5 s today |
-| 2 | `PreToolUse` hook, matcher `AskUserQuestion` (PermissionRequest does not fire for it) | The questions, options, multi-select, exactly as Claude wrote them | Not known: no documented way to hand back answers. Answer stays keys on the TUI | **probe**: whether `updatedInput` or another field can carry answers |
-| 3 | `PreToolUse` hook, matcher `ExitPlanMode` | The plan text | No documented way; keys | **probe** |
+| 2 | `PreToolUse` and `PermissionRequest` hooks for `AskUserQuestion` | The questions, options, multi-select, exactly as Claude wrote them | Yes: `PermissionRequest` `allow` with `updatedInput.answers` | **Probed** 2027-01-02 (2027-01-02-dialogs-answered-by-hook.md); the earlier finding that `PermissionRequest` does not fire for it no longer holds |
+| 3 | `PreToolUse` and `PermissionRequest` hooks for `ExitPlanMode` | The plan text | Yes: `allow` with a `setMode` for the mode to go on in, `deny` with what to change | **Probed** 2027-01-02 (2027-01-02-dialogs-answered-by-hook.md) |
 | 4 | `Elicitation` hook | Server name, form fields | Yes: `accept` / `decline` / `cancel` with `content` | **probe** |
 | 5 | None | — | — | Stays on screen |
 | 6a | /model, /effort: type the command **with an argument** (`/model opus`, `/effort high`), from the app's own picker; current values from the status line, model changes also from `PostModelSwitch` | No dialog opens, so nothing to parse or close | — | **probe**: that both take an argument on 2.1.289 without opening the dialog |

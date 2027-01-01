@@ -84,7 +84,8 @@ the hook's timeout goes from 5 s to 3600 s. The server holds the request as an a
 
 `PermissionRequest` carries no tool_use_id (probed), so the Mac's Yes is known by the tool and input of
 the call that then runs, compared with their keys in order. `AskUserQuestion` and `ExitPlanMode` are
-answered with nothing at once and stay on the screen until step 4. A push goes out when the ask is made,
+held too, with no card: the phone reads them off the screen, and its pick goes to the hook when the hook can
+say it (2027-01-02-dialogs-answered-by-hook.md). A push goes out when the ask is made,
 not on the `permission_prompt` notification six seconds later.
 
 ## Claude: later steps
@@ -93,8 +94,8 @@ not on the `permission_prompt` notification six seconds later.
    dialog opens; the current values from the status line. Probe first that 2.1.289 takes both without
    opening the dialog.
 3. **Questions and plans from `PreToolUse`** (`AskUserQuestion`, `ExitPlanMode`): the exact questions,
-   options and plan as asks. Answering stays keys on the TUI, mapped from the labels the phone sends to the
-   options on screen, since no hook can answer them.
+   options and plan as asks. The answer already goes to the `PermissionRequest` hook
+   (2027-01-02-dialogs-answered-by-hook.md); the cards are still read off the screen.
 4. **Taking over a session open in another terminal** (another terminal app), as a baton: one process holds the
    session at a time. `claude agents --json` names every running Claude session on the Mac with its pid
    and busy/idle; the phone says "running in a terminal on the Mac" for it (today it can only guess from

@@ -33,8 +33,7 @@ describe('PermissionAsks', () => {
     });
 
     it.each<[string, PermissionPayload]>([
-      ["Claude's question", { tool_name: 'AskUserQuestion', tool_input: { questions: [{ question: 'Which?' }] } }],
-      ["Claude's plan", { tool_name: 'ExitPlanMode', tool_input: { plan: 'Do it' } }],
+      ["Claude's question with no input", { tool_name: 'AskUserQuestion' }],
       ['no tool', { tool_input: {} }],
       ['a tool that is not a name', { tool_name: 7, tool_input: {} }],
       ['no input', { tool_name: 'Bash' }],
@@ -187,6 +186,98 @@ describe('PermissionAsks', () => {
       vi.advanceTimersByTime(HOLD_MS);
       expect(h.replies).toHaveLength(replies);
     });
+  });
+});
+
+// Claude's questions and plan: drawn on screen, where the phone reads them, their hook held for the answer.
+describe('PermissionAsks, the dialog on screen', () => {
+  const QUESTION: PermissionPayload = { tool_name: 'AskUserQuestion', tool_input: { questions: [{ question: 'Which?', options: [{ label: 'A' }] }] } };
+  const PLAN: PermissionPayload = { tool_name: 'ExitPlanMode', tool_input: { plan: 'Do it' } };
+  const gone = () => {
+    const h = hook();
+    let onGone = () => {};
+    h.onGone = (cb) => void (onGone = cb);
+    return { h, go: () => onGone() };
+  };
+
+  it.each([
+    ["Claude's question", QUESTION],
+    ["Claude's plan", PLAN],
+  ])('holds %s unanswered, with no card', (_, payload) => {
+    const { a, changed } = asks();
+    const h = hook();
+    expect(a.hold(S, payload, h)).toBeNull();
+    expect([h.replies, a.list(S), changed]).toEqual([[], [], []]);
+    expect(a.dialog(S)).toEqual({ tool: payload.tool_name, input: payload.tool_input, given: {} });
+    expect(a.dialog('term-2')).toBeUndefined();
+  });
+
+  it('replies once, and the dialog is over', () => {
+    const { a } = asks();
+    const h = hook();
+    a.hold(S, QUESTION, h);
+    expect(a.replyDialog(S, { ok: 1 })).toBe(true);
+    expect(a.replyDialog(S, { ok: 2 })).toBe(false);
+    expect([h.replies, a.dialog(S)]).toEqual([[{ ok: 1 }], undefined]);
+  });
+
+  it('keeps the answers given to questions before the one on screen', () => {
+    const { a } = asks();
+    a.hold(S, QUESTION, hook());
+    a.keep(S, 'Which?', 'A');
+    expect(a.dialog(S)?.given).toEqual({ 'Which?': 'A' });
+  });
+
+  it('is over when its tool is done, whatever its input then (answered at the Mac)', () => {
+    const { a } = asks();
+    const h = hook();
+    a.hold(S, QUESTION, h);
+    a.toolDone(S, 'Bash', { command: 'ls' });
+    expect(a.dialog(S)).toBeDefined();
+    a.toolDone(S, 'AskUserQuestion', { questions: [], answers: { 'Which?': 'A' } });
+    expect([h.replies, a.dialog(S)]).toEqual([[null], undefined]);
+    a.hold(S, PLAN, hook());
+    a.toolDone(S, 'ExitPlanMode', {});
+    expect(a.dialog(S)).toBeUndefined();
+  });
+
+  it('is over when Claude Code stops its hook (Esc at the Mac)', () => {
+    const { a } = asks();
+    const { h, go } = gone();
+    a.hold(S, PLAN, h);
+    go();
+    expect([h.replies, a.dialog(S)]).toEqual([[], undefined]);
+  });
+
+  it('is over with the turn', () => {
+    const { a } = asks();
+    const h = hook();
+    a.hold(S, PLAN, h);
+    a.endAll(S);
+    expect([h.replies, a.dialog(S)]).toEqual([[null], undefined]);
+  });
+
+  it('gives way to a later one, whose hook is then the one held', () => {
+    const { a } = asks();
+    const first = hook();
+    const second = gone();
+    a.hold(S, QUESTION, first);
+    a.hold(S, PLAN, second.h);
+    expect(first.replies).toEqual([null]);
+    expect(a.dialog(S)?.tool).toBe('ExitPlanMode');
+    const { h: third } = gone();
+    a.hold(S, QUESTION, third);
+    second.go();
+    expect(a.dialog(S)?.tool).toBe('AskUserQuestion');
+  });
+
+  it('lets the hook go before Claude Code would stop it, leaving the dialog to the Mac', () => {
+    vi.useFakeTimers();
+    const { a } = asks();
+    const h = hook();
+    a.hold(S, QUESTION, h);
+    vi.advanceTimersByTime(HOLD_MS);
+    expect([h.replies, a.dialog(S)]).toEqual([[null], undefined]);
   });
 });
 

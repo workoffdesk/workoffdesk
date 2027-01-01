@@ -166,6 +166,50 @@ describe('/api/m/:machine/sessions', () => {
       await c.closed;
     });
 
+    // Claude Code holds a hook open while its question or plan is on screen: the pick goes there, no keys.
+    describe('whose hook is held', () => {
+      const held = (id: string, questions: object[]) => {
+        const replies: (object | null)[] = [];
+        live.server.machine.holdPermission(id, { tool_name: 'AskUserQuestion', tool_input: { questions } }, { reply: (o) => void replies.push(o), onGone: () => {} });
+        return replies;
+      };
+      const ASKED = { question: 'Which one?', options: [{ label: 'Alpha' }, { label: 'Beta' }, { label: 'Gamma' }] };
+
+      it('answers through the hook and presses nothing', async () => {
+        const { id, c } = await showChoice();
+        const replies = held(id, [ASKED]);
+        expect((await choose(id, { index: 2, label: 'Gamma' })).status).toBe(204);
+        expect(replies).toEqual([
+          { hookSpecificOutput: { hookEventName: 'PermissionRequest', decision: { behavior: 'allow', updatedInput: { questions: [ASKED], answers: { 'Which one?': 'Gamma' } } } } },
+        ]);
+        await new Promise((res) => setTimeout(res, 300));
+        expect(await screen(id)).not.toContain('picked:');
+        c.ws.close();
+        await c.closed;
+      });
+
+      it('presses keys for a question before the last, and keeps its answer for the hook', async () => {
+        const { id, c } = await showChoice();
+        const replies = held(id, [ASKED, { question: 'And then?', options: [{ label: 'Yes' }] }]);
+        expect((await choose(id, { index: 1, label: 'Beta' })).status).toBe(204);
+        expect(await until(async () => (await screen(id)).includes('picked: Beta'))).toBe(true);
+        expect(replies).toEqual([]);
+        expect(live.server.machine.asks.dialog(id)?.given).toEqual({ 'Which one?': 'Beta' });
+        c.ws.close();
+        await c.closed;
+      });
+
+      it('presses keys when the card is not the one the hook holds', async () => {
+        const { id, c } = await showChoice();
+        const replies = held(id, [{ question: 'Something else?', options: [{ label: 'Alpha' }, { label: 'Beta' }, { label: 'Gamma' }] }]);
+        expect((await choose(id, { index: 0, label: 'Alpha' })).status).toBe(204);
+        expect(await until(async () => (await screen(id)).includes('picked: Alpha'))).toBe(true);
+        expect(replies).toEqual([]);
+        c.ws.close();
+        await c.closed;
+      });
+    });
+
     it('presses nothing once the options have changed', async () => {
       const { id, c } = await showChoice();
       const r = await choose(id, { index: 1, label: 'Delta' });
@@ -194,6 +238,21 @@ describe('/api/m/:machine/sessions', () => {
         expect((await choicesOf(id)).options.map((o: { ticked: boolean }) => o.ticked)).toEqual([false, true, false, false]);
         expect((await choose(id, { ticked: [0, 2], labels })).status).toBe(204);
         expect(await until(async () => (await screen(id)).includes('ticked: Lint,Tests'))).toBe(true);
+        c.ws.close();
+        await c.closed;
+      });
+
+      it('answers through the hook Claude Code holds for the question, pressing nothing', async () => {
+        const { id, c } = await showSeveral();
+        const replies: (object | null)[] = [];
+        const questions = [{ question: 'Which checks?', multiSelect: true, options: [{ label: 'Lint' }, { label: 'Types' }, { label: 'Tests' }] }];
+        live.server.machine.holdPermission(id, { tool_name: 'AskUserQuestion', tool_input: { questions } }, { reply: (o) => void replies.push(o), onGone: () => {} });
+        expect((await choose(id, { ticked: [0, 2], labels })).status).toBe(204);
+        expect(replies).toEqual([
+          { hookSpecificOutput: { hookEventName: 'PermissionRequest', decision: { behavior: 'allow', updatedInput: { questions, answers: { 'Which checks?': 'Lint, Tests' } } } } },
+        ]);
+        await new Promise((res) => setTimeout(res, 300));
+        expect(await screen(id)).not.toContain('ticked:');
         c.ws.close();
         await c.closed;
       });

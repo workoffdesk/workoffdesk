@@ -1,4 +1,5 @@
 import type { HeldHook, PermissionPayload } from '../../agents/claude/hooks/asks.js';
+import { dialogReply, type Pick } from '../../agents/claude/hooks/dialogs.js';
 import type { Choices } from '../../agents/claude/screen/choices.js';
 import { NOTHING_SHOWN } from '../../agents/claude/screen/screen.js';
 import { codexChoices } from '../../agents/codex/screen.js';
@@ -66,6 +67,7 @@ export class Input {
 
   async choose(id: string, index: number, label: string, text?: string): Promise<boolean> {
     if (!ID.test(id)) throw new InvalidRequest('bad session id');
+    if (await this.toHook(id, { index, label, ...(text !== undefined && { text }) })) return this.readAfter(id, true, (s) => s.choices?.options[index]?.label !== label);
     const pressed = await this.d.claude.choose(tmuxName(id), index, label, this.d.store.get().sessions[id]?.kind === 'codex' ? codexChoices : undefined, text);
     return this.readAfter(id, pressed, (s) => s.choices?.options[index]?.label !== label);
   }
@@ -74,6 +76,7 @@ export class Input {
   // one whose options were `labels`.
   async tick(id: string, ticked: number[], labels: string[]): Promise<boolean> {
     if (!ID.test(id)) throw new InvalidRequest('bad session id');
+    if (await this.toHook(id, { ticked, labels })) return this.readAfter(id, true, (s) => s.choices?.options.map((o) => o.label).join('\n') !== labels.join('\n'));
     const pressed = await this.d.claude.tick(tmuxName(id), ticked, labels);
     return this.readAfter(id, pressed, (s) => s.choices?.options.map((o) => o.label).join('\n') !== labels.join('\n'));
   }
@@ -85,6 +88,20 @@ export class Input {
     if (!(await this.d.claude.toBackground(tmuxName(id)))) return false;
     await this.screenOnceShown(id, (s) => !s.background, () => null).catch(() => null);
     return true;
+  }
+
+  // A pick on the card of Claude's question or plan, sent to the hook Claude Code holds open for it when the
+  // hook can say it (dialogs.ts). False: keys answer it, an answer to an earlier question kept for the hook.
+  private async toHook(id: string, pick: Pick): Promise<boolean> {
+    const dialog = this.d.asks.dialog(id);
+    if (!dialog) return false;
+    const step = dialogReply(dialog, await this.d.claude.choices(tmuxName(id)), pick);
+    if (!step) return false;
+    if ('keep' in step) {
+      this.d.asks.keep(id, ...step.keep);
+      return false;
+    }
+    return this.d.asks.replyDialog(id, step.reply);
   }
 
   // The screen as it is once a choice was answered, or found changed, goes into the journal for the phone:

@@ -10,7 +10,7 @@ import { Store } from '../../src/system/store.js';
 import { addUser, ORIGIN, PASSWORD, RP_ID } from './app.js';
 import { testTmux } from './tmux.js';
 
-type Running = { base: string; wsBase: string; close: () => Promise<void> };
+type Running = { base: string; wsBase: string; machine: LocalMachine; close: () => Promise<void> };
 
 // The whole server on a port of its own and a tmux server of its own, as a phone reaches it: over HTTP and
 // WebSockets, signed in as alice once `cookie` is set. It starts before the file's tests and stops after them;
@@ -50,7 +50,7 @@ export function liveServer(name: string, o: { signedIn?: boolean; claudeBin?: st
       stopWatch();
       await app.close();
     };
-    return { base: `http://127.0.0.1:${port}`, wsBase: `ws://127.0.0.1:${port}`, close };
+    return { base: `http://127.0.0.1:${port}`, wsBase: `ws://127.0.0.1:${port}`, machine, close };
   }
 
   const api = (path: string, init: RequestInit & { origin?: string | null } = {}) => {
