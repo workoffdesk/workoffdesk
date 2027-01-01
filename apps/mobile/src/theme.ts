@@ -23,9 +23,10 @@ const dark = {
   added: '#3fb950',
   addedBg: 'rgba(63, 185, 80, 0.16)',
   removedBg: 'rgba(248, 81, 73, 0.16)',
-  // The logo's blue, in the light theme too.
-  claude: '#2f81f7',
-  codex: '#8957e5',
+  // Each agent's avatar in its own colours: Claude's orange, and Codex's mark white on black, black on white here.
+  claude: '#d97757',
+  codex: '#f0f0f0',
+  codexMark: '#000000',
   shell: '#3d4450',
   needsYou: '#fa5151',
   // A row of the session list, one held down, and one pinned.
@@ -56,7 +57,8 @@ const light: Colors = {
   mine: '#0969da',
   danger: '#cf222e',
   working: '#0969da',
-  codex: '#8250df',
+  codex: '#000000',
+  codexMark: '#ffffff',
   waiting: '#bf8700',
   idle: '#1a7f37',
   ended: '#8c959f',
@@ -85,10 +87,6 @@ const eye: Colors = {
   text: '#000000',
   muted: '#505f50',
   accent: '#ad644e',
-  // The avatars stay a sage: terracotta only in small places and the held box's glow.
-  claude: '#87ae88',
-  // Codex's a slate blue, the sage's cool counterpart at about its quietness (white on it 3.6:1).
-  codex: '#7288a4',
   working: '#ad644e',
   mine: '#eae0cb',
   mineText: '#000000',

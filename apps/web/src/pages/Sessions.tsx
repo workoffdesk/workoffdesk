@@ -10,7 +10,7 @@ import { RenameSheet } from '../components/RenameSheet';
 import { listTime } from '@workoffdesk/client/model/format';
 import { folderBeside, listView } from '@workoffdesk/client/sessions/sessionListView';
 import { ACTION_PX, gestureOf, rowShift, staysOpen } from '@workoffdesk/client/sessions/rowSwipe';
-import { IconBack, IconGear, IconHistory, IconPlus, IconSearch, IconChat, IconCode, IconTerminal } from '../icons';
+import { IconBack, IconGear, IconHistory, IconPlus, IconSearch, IconClaude, IconCodex, IconTerminal } from '../icons';
 import { navigate } from '../router';
 import { useSessions } from '../sessions';
 import { seen, sessionList, storage, visibility } from '../platform';
@@ -108,7 +108,7 @@ function Row({ s, folder, open, current, unread, onOpen, actions }: { s: TermSes
         draggable={false}
       >
         <span className={`avatar ${s.kind}${s.past ? ' mac' : ''}`} aria-hidden>
-          {s.kind === 'codex' ? <IconCode /> : isAgent(s.kind) ? <IconChat /> : <IconTerminal />}
+          {s.kind === 'codex' ? <IconCodex /> : isAgent(s.kind) ? <IconClaude /> : <IconTerminal />}
           {status === 'waiting' && <span className="needs-you" />}
           {status === 'working' && <span className="busy" />}
           {unread && status !== 'working' && status !== 'waiting' && <span className="unread" />}

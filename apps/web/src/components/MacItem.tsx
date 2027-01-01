@@ -1,7 +1,7 @@
 import { dirName, listTime } from '@workoffdesk/client/model/format';
 import { t } from '@workoffdesk/i18n';
 import { agentOf, type RecentConversation } from '../api';
-import { IconChat, IconCode } from '../icons';
+import { IconClaude, IconCodex } from '../icons';
 import { navigate } from '../router';
 
 const link = (to: string) => (e: React.MouseEvent) => {
@@ -17,7 +17,7 @@ export function MacItem({ r, current }: { r: RecentConversation; current: boolea
   return (
     <a className={current ? 'sess-item mac current' : 'sess-item mac'} aria-current={current ? 'page' : undefined} href={to} onClick={link(to)}>
       <span className={`avatar ${agentOf(r)}${r.onMac ? '' : ' mac'}`} aria-hidden>
-        {agentOf(r) === 'codex' ? <IconCode /> : <IconChat />}
+        {agentOf(r) === 'codex' ? <IconCodex /> : <IconClaude />}
         {r.onMac?.status === 'waiting' && <span className="needs-you" />}
         {r.onMac?.status === 'busy' && <span className="busy" />}
       </span>

@@ -4,10 +4,10 @@ import { t } from '@workoffdesk/i18n';
 import { router, usePathname } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { useMemo, type Dispatch, type SetStateAction } from 'react';
-import { ActionSheetIOS, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActionSheetIOS, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { routerStack } from '../listStack';
 import { openSessionOverList } from '../openSession';
-import { tint, type Theme } from '../theme';
+import { tint, type Colors, type Theme } from '../theme';
 import { SwipeRow } from './SwipeRow';
 
 // neutral: grey beside the main action.
@@ -46,11 +46,7 @@ export function Row({ s, folder, unread, current, theme, actions, open, setOpen,
         style={({ pressed }) => [st.item, { backgroundColor: pressed || current ? c.rowHeld : row }]}
       >
         <View style={[st.avatar, s.past && st.macAvatar, { backgroundColor: s.kind === 'codex' ? c.codex : isAgent(s.kind) ? c.claude : c.shell }]}>
-          <SymbolView
-            name={s.kind === 'codex' ? 'chevron.left.forwardslash.chevron.right' : isAgent(s.kind) ? 'bubble.left' : 'terminal'}
-            tintColor="#fff"
-            size={s.kind === 'codex' ? 22 : 26}
-          />
+          {isAgent(s.kind) ? <AgentMark codex={s.kind === 'codex'} c={c} /> : <SymbolView name="terminal" tintColor="#fff" size={26} />}
           {status === 'waiting' && <View style={[st.corner, { borderColor: row, backgroundColor: c.needsYou }]} />}
           {status === 'working' && <View style={[st.busy, { borderColor: row, backgroundColor: c.accent }]} />}
           {unread && status !== 'working' && status !== 'waiting' && <View style={[st.corner, { borderColor: row, backgroundColor: c.needsYou }]} />}
@@ -79,6 +75,14 @@ export function Row({ s, folder, unread, current, theme, actions, open, setOpen,
   );
 }
 
+const MARKS = { claude: require('../../assets/agents/claude.png'), codex: require('../../assets/agents/codex.png') };
+const MARK = 28;
+
+// Claude's mark or Codex's, drawn in the colour its avatar takes (scripts/agent-marks.sh draws them).
+function AgentMark({ codex, c }: { codex: boolean; c: Colors }) {
+  return <Image source={codex ? MARKS.codex : MARKS.claude} style={{ width: MARK, height: MARK, tintColor: codex ? c.codexMark : '#fff' }} />;
+}
+
 // A Claude or Codex conversation on the Mac, opened to read before picking it up here. One still open in a
 // terminal there is drawn as a session here is, with what the agent does in it.
 export function MacRow({ r, current = false, theme }: { r: RecentConversation; current?: boolean; theme: Theme }) {
@@ -96,7 +100,7 @@ export function MacRow({ r, current = false, theme }: { r: RecentConversation; c
       style={({ pressed }) => [st.item, (pressed || current) && { backgroundColor: c.rowHeld }]}
     >
       <View style={[st.avatar, !status && st.macAvatar, { backgroundColor: codex ? c.codex : c.claude }]}>
-        <SymbolView name={codex ? 'chevron.left.forwardslash.chevron.right' : 'bubble.left'} tintColor="#fff" size={codex ? 22 : 26} />
+        <AgentMark codex={codex} c={c} />
         {status === 'waiting' && <View style={[st.corner, { borderColor: c.row, backgroundColor: c.needsYou }]} />}
         {status === 'busy' && <View style={[st.busy, { borderColor: c.row, backgroundColor: c.accent }]} />}
       </View>

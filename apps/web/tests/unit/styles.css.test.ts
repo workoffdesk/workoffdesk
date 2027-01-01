@@ -51,12 +51,41 @@ const themeVar = (theme: 'dark' | 'light' | 'eye', name: string): string => {
   return resolve(vars.get(name) ?? '');
 };
 
-describe("Claude's avatar", () => {
-  const logo = readFileSync(new URL('../../public/icon.svg', import.meta.url), 'utf8').match(/<rect[^>]*fill="(#[0-9a-f]{6})"/i)?.[1];
+// WCAG relative luminance and contrast of two #rrggbb colours.
+const luminance = (hex: string) => {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+const contrast = (a: string, b: string) => {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+};
 
-  it.each(['dark', 'light'] as const)('is the blue of the logo in the %s theme', (theme) => {
-    expect(logo, 'precondition: the logo has its blue').toMatch(/^#[0-9a-f]{6}$/i);
-    expect(themeVar(theme, '--claude').toLowerCase()).toBe(logo?.toLowerCase());
+// Each agent's avatar is its own mark on its own colours, so a glance tells a Claude session from a Codex one.
+describe("the agents' avatars", () => {
+  it.each(['dark', 'light', 'eye'] as const)("are Claude's orange, and Codex's apart from it with its mark legible (%s)", (theme) => {
+    expect(themeVar(theme, '--claude').toLowerCase()).toBe('#d97757');
+    const tile = themeVar(theme, '--codex').toLowerCase();
+    const mark = themeVar(theme, '--codex-mark').toLowerCase();
+    expect(tile, 'precondition: the Codex colour is read').toMatch(/^#[0-9a-f]{6}$/);
+    expect(mark, 'precondition: the Codex mark colour is read').toMatch(/^#[0-9a-f]{6}$/);
+    expect(contrast(mark, tile)).toBeGreaterThanOrEqual(4.5);
+    expect(Math.abs(luminance(tile) - luminance('#d97757'))).toBeGreaterThan(0.2);
+  });
+
+  it("draws Codex's mark in its mark colour", () => {
+    expect(css).toMatch(/\.avatar\.codex\s*\{[^}]*color:\s*var\(--codex-mark\)/);
+  });
+});
+
+// The phone draws the same marks from these files (apps/mobile/scripts/agent-marks.sh).
+describe("the agents' marks", () => {
+  const icons = readFileSync(new URL('../../src/icons.tsx', import.meta.url), 'utf8');
+  it.each(['claude', 'codex'])('are the paths of %s.svg', (name) => {
+    const svg = readFileSync(new URL(`../../../mobile/assets/agents/${name}.svg`, import.meta.url), 'utf8');
+    const path = svg.match(/\sd="([^"]+)"/)?.[1];
+    expect(path, 'precondition: the file has its path').toMatch(/^M/i);
+    expect(icons).toContain(`d="${path}"`);
   });
 });
 

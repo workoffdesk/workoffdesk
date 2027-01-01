@@ -9,7 +9,8 @@ name and when it last changed, and under them what Claude said last. Sessions ar
 with all its worktrees is one project, under its main folder's name, and a row in a worktree or a folder inside
 it names that folder before what Claude said; a folder outside git is a project of its own. With one project
 there is no heading. **Settings → Session list → Not grouped** lists them all in one, each row naming its
-project; each phone or browser keeps its own choice. A dot at the foot of a row's picture says Claude is
+project; each phone or browser keeps its own choice. A row's picture is Claude's mark or Codex's, for the
+agent the session runs. A dot at the foot of a row's picture says Claude is
 at work; a red one at its top says there is something to look at: it waits for you (**Needs you** under the name), or has said something you have not opened.
 The search box at the foot filters by name or folder.
 

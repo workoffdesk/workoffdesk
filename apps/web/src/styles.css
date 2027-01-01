@@ -8,7 +8,6 @@
   --text: #e6edf3;
   --muted: #8b949e;
   --accent: #2f81f7;
-  --codex: #8957e5;
   --accent-text: #ffffff;
   --danger: #f85149;
   --working: #2f81f7;
@@ -24,8 +23,10 @@
   --row: var(--surface);
   --row-held: var(--surface-2);
   --row-pinned: #1a2028;
-  /* The logo's blue, in the light theme too. */
-  --claude: #2f81f7;
+  /* Each agent's avatar in its own colours: Claude's orange, and Codex's mark white on black, black on white here. */
+  --claude: #d97757;
+  --codex: #f0f0f0;
+  --codex-mark: #000000;
   /* The bubble of what you sent. */
   --mine: var(--accent);
   --mine-text: var(--accent-text);
@@ -55,7 +56,8 @@
   --text: #1f2328;
   --muted: #636c76;
   --accent: #0969da;
-  --codex: #8250df;
+  --codex: #000000;
+  --codex-mark: #ffffff;
   --danger: #cf222e;
   --working: #0969da;
   --waiting: #bf8700;
@@ -70,7 +72,7 @@
 }
 
 /* Eye care: black on a soft green with a terracotta accent; Claude's replies on Superset's terminal green, what
-   you sent is sand, the avatars a sage. */
+   you sent is sand. */
 :root[data-theme='eye'] {
   --bg: #dff1df;
   --surface: #edf9ed;
@@ -83,8 +85,6 @@
   --text: #000000;
   --muted: #505f50;
   --accent: #ad644e;
-  --claude: #87ae88;
-  --codex: #7288a4;
   --working: #ad644e;
   --mine: #eae0cb;
   --mine-text: #000000;
@@ -226,7 +226,8 @@ input, textarea { font: inherit; color: inherit; }
 .avatar { position: relative; flex: none; width: 48px; height: 48px; border-radius: 6px; display: grid; place-items: center; color: #fff; }
 .avatar svg { width: 26px; height: 26px; }
 .avatar.claude { background: var(--claude); }
-.avatar.codex { background: var(--codex); }
+.avatar.codex { background: var(--codex); color: var(--codex-mark); }
+.avatar.claude svg, .avatar.codex svg { width: 28px; height: 28px; }
 .avatar.shell { background: #3d4450; }
 /* Needs you, or said something not yet looked at: something to look at, either way. */
 .needs-you, .unread {
