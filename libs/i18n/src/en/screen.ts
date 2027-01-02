@@ -37,6 +37,7 @@ export const screen = {
   typedHint: 'To write your own answer, tap “Screen” and answer with the key bar',
   nextQuestion: 'Next',
   submit: 'Submit',
+  submitPick: (label: string) => `Submit: ${label}`,
   ticked: (n: number) => `(${n})`,
   listSeparator: ', ',
   optionsChanged: 'The options changed; these are the current ones',

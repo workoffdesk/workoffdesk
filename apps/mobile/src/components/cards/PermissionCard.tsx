@@ -1,10 +1,9 @@
 import { askOptions, type Ask } from '@workoffdesk/client/model/chat';
 import { t } from '@workoffdesk/i18n';
 import { ScrollView, Text, View } from 'react-native';
-import { Button } from '../ui';
 import { useAgentName } from '@workoffdesk/react/agentName';
 import { useStyles } from './styles';
-import { Option, useAskAnswer } from './common';
+import { Option, TextAction, useAskAnswer } from './common';
 
 export function PermissionCard(props: { sessionId: string; ask: Ask; onScreen: () => void; onDone: () => void }) {
   const s = useStyles();
@@ -30,7 +29,7 @@ export function PermissionCard(props: { sessionId: string; ask: Ask; onScreen: (
         {note && <Text style={s.note}>{note}</Text>}
       </ScrollView>
       <View style={s.actions}>
-        <Button small label={t.showScreen} onPress={props.onScreen} />
+        <TextAction label={t.showScreen} onPress={props.onScreen} />
       </View>
     </View>
   );

@@ -3,19 +3,21 @@ import { useMemo, useSyncExternalStore } from 'react';
 import { Appearance, Platform, useColorScheme } from 'react-native';
 import { textSize, themeChoice } from './client';
 
-// The web app's colours (apps/web/src/styles.css), dark and light: the phone's, or the one chosen in Settings.
+// The phone's colours, dark and light: the phone's, or the one chosen in Settings (docs/design/2027-01-02-calm-glass.md).
+// One background, surfaces a shade off it, and one accent, the app's blue, for what you press, picked or sent; a
+// state never wears it.
 const dark = {
-  bg: '#0d1117',
-  surface: '#161b22',
-  surface2: '#1f2630',
-  border: '#2d333b',
-  text: '#e6edf3',
-  muted: '#8b949e',
+  bg: '#0b0b10',
+  surface: '#16161c',
+  surface2: '#1f1f26',
+  border: '#2a2a33',
+  text: '#f4f4f7',
+  muted: '#9a9aa6',
   accent: '#2f81f7',
   accentText: '#ffffff',
   danger: '#f85149',
-  working: '#2f81f7',
-  waiting: '#d29922',
+  working: '#34c9b4',
+  waiting: '#f5b740',
   idle: '#3fb950',
   ended: '#6e7681',
   // A grey white reads on, for an action that is neither the main one nor destructive.
@@ -28,11 +30,12 @@ const dark = {
   codex: '#f0f0f0',
   codexMark: '#000000',
   shell: '#3d4450',
-  needsYou: '#fa5151',
+  // Something said not yet looked at.
+  needsYou: '#ff4d8d',
   // A row of the session list, one held down, and one pinned.
-  row: '#161b22',
-  rowHeld: '#1f2630',
-  rowPinned: '#1a2028',
+  row: '#16161c',
+  rowHeld: '#1f1f26',
+  rowPinned: '#1b1b22',
   // The bubble of what you sent.
   mine: '#2f81f7',
   mineText: '#ffffff',
@@ -44,22 +47,23 @@ export type Colors = typeof dark;
 
 const light: Colors = {
   ...dark,
-  bg: '#f6f7f9',
+  bg: '#f5f4f8',
   surface: '#ffffff',
-  surface2: '#eef1f4',
+  surface2: '#efeef3',
   row: '#ffffff',
-  rowHeld: '#eef1f4',
-  rowPinned: '#f3f5f8',
-  border: '#d8dee4',
-  text: '#1f2328',
-  muted: '#636c76',
+  rowHeld: '#efeef3',
+  rowPinned: '#f9f8fc',
+  border: '#e2e0e8',
+  text: '#15131f',
+  muted: '#6b6878',
   accent: '#0969da',
   mine: '#0969da',
   danger: '#cf222e',
-  working: '#0969da',
+  working: '#0b7a6a',
+  needsYou: '#e0336f',
   codex: '#000000',
   codexMark: '#ffffff',
-  waiting: '#bf8700',
+  waiting: '#9a5b00',
   idle: '#1a7f37',
   ended: '#8c959f',
   neutral: '#636c76',

@@ -16,9 +16,11 @@ import { useLogin, useSessions } from '../hooks';
 import { scrollHolds } from '../scrollHold';
 import { useTheme, type Theme } from '../theme';
 import { RenameSheet } from './RenameSheet';
-import { MacRow, Row, rowStyles, type RowAction } from './rows';
+import { GroupCard, GroupLabel, MacRow, Row, type RowAction } from './rows';
+import { RoundButton } from './ui';
 
-type Section = { group: SessionGroup; title: string | null; data: TermSession[] };
+// A group is one card: its section holds the group's sessions as one item.
+type Section = { group: SessionGroup; data: TermSession[][] };
 
 // Claude and Codex conversations people had on this Mac lately and not opened here (macRecent.ts); asked
 // again whenever a session here starts or stops following one.
@@ -47,7 +49,6 @@ const confirmDelete = (s: TermSession) =>
 export function SessionList({ query, current = null }: { query: string; current?: string | null }) {
   const theme = useTheme();
   const st = useMemo(() => styles(theme), [theme]);
-  const rs = useMemo(() => rowStyles(theme), [theme]);
   const sessions = useSessions();
   const demo = isDemo(useLogin());
   const mac = useMacSessions(sessions ?? null);
@@ -59,7 +60,7 @@ export function SessionList({ query, current = null }: { query: string; current?
   const { endedList, toggleEnded } = useEndedList(endedChoice);
   const { sorted, groups } = listView(sessions ? shownHere(sessions, mac) : null, query, grouping, endedList);
   const unread = sorted ? seen.unreadOf(sorted) : new Set<string>();
-  const sections: Section[] = groups.map((g) => ({ group: g, title: g.title, data: g.sessions }));
+  const sections: Section[] = groups.map((g) => ({ group: g, data: g.sessions.length ? [g.sessions] : [] }));
   const actions = (s: TermSession): RowAction[] => [
     pinRow(s),
     { label: t.renameAction, neutral: true, run: () => setRenaming(s) },
@@ -85,35 +86,37 @@ export function SessionList({ query, current = null }: { query: string; current?
         scrollEnabled={!held}
         contentInsetAdjustmentBehavior="automatic"
         sections={sections}
-        keyExtractor={(s) => s.id}
-        renderItem={({ item, section }) => (
-          <Row
-            s={item}
-            folder={folderBeside(item, section.group)}
-            unread={unread.has(item.id)}
-            current={item.id === current}
-            theme={theme}
-            actions={actions(item)}
-            open={openId === item.id}
-            setOpen={setOpenId}
-            holdScroll={holdScroll}
-          />
+        keyExtractor={(group) => group[0].id}
+        renderItem={({ item: group, section }) => (
+          <GroupCard needs={!!section.group.needs} theme={theme}>
+            {group.map((item) => (
+              <Row
+                key={item.id}
+                s={item}
+                folder={folderBeside(item, section.group)}
+                unread={unread.has(item.id)}
+                current={item.id === current}
+                theme={theme}
+                actions={actions(item)}
+                open={openId === item.id}
+                setOpen={setOpenId}
+                holdScroll={holdScroll}
+              />
+            ))}
+          </GroupCard>
         )}
         renderSectionHeader={({ section: { group } }) =>
           group.fold ? (
             <Pressable accessibilityRole="button" accessibilityState={{ expanded: !group.fold.folded }} style={st.foldHead} onPress={toggleEnded}>
-              <Text style={[rs.group, st.foldTitle]}>
-                {group.title} <Text style={rs.groupCount}>{group.fold.count}</Text>
-              </Text>
-              <SymbolView name={group.fold.folded ? 'chevron.right' : 'chevron.down'} tintColor={theme.c.muted} size={14} />
+              <GroupLabel title={group.title ?? ''} count={group.fold.count} theme={theme} />
+              <SymbolView name={group.fold.folded ? 'chevron.right' : 'chevron.down'} tintColor={theme.c.muted} size={14} style={st.foldMark} />
             </Pressable>
           ) : group.title ? (
-            <Text style={rs.group}>
-              {group.title} <Text style={rs.groupCount}>{group.sessions.length}</Text>
-            </Text>
-          ) : null
+            <GroupLabel title={group.title} count={group.sessions.length} needs={!!group.needs} theme={theme} />
+          ) : (
+            <View style={st.untitled} />
+          )
         }
-        ItemSeparatorComponent={() => <View style={rs.rule} />}
         stickySectionHeadersEnabled={false}
         ListEmptyComponent={empty}
         ListHeaderComponent={
@@ -129,18 +132,17 @@ export function SessionList({ query, current = null }: { query: string; current?
         ListFooterComponent={
           mac.length > 0 && !query.trim() ? (
             <View>
-              <Text style={rs.group}>
-                {t.otherMacSessions} <Text style={rs.groupCount}>{mac.length}</Text>
-              </Text>
-              {mac.map((r, i) => (
-                <View key={r.sessionId}>
-                  {i > 0 && <View style={rs.rule} />}
-                  <MacRow r={r} current={r.sessionId === current} theme={theme} />
-                </View>
-              ))}
+              <GroupLabel title={t.otherMacSessions} count={mac.length} theme={theme} />
+              <GroupCard theme={theme}>
+                {mac.map((r) => (
+                  <MacRow key={r.sessionId} r={r} current={r.sessionId === current} theme={theme} />
+                ))}
+              </GroupCard>
               <Text style={st.hint}>{t.startInTmuxHint}</Text>
             </View>
-          ) : null
+          ) : (
+            <View style={st.end} />
+          )
         }
         onScrollBeginDrag={() => setOpenId(null)}
         keyboardDismissMode="on-drag"
@@ -157,29 +159,18 @@ export function GearButton() {
   const st = useMemo(() => styles(theme), [theme]);
   const updateReady = useUpdateReady();
   return (
-    <Pressable
-      style={st.gear}
-      hitSlop={8}
-      accessibilityRole="button"
-      accessibilityLabel={updateReady ? `${t.settings}, ${t.updateReady}` : t.settings}
-      onPress={() => router.push('/settings')}
-    >
-      <SymbolView name="gearshape" tintColor={theme.c.text} size={GEAR} />
+    <RoundButton icon="gearshape" label={updateReady ? `${t.settings}, ${t.updateReady}` : t.settings} onPress={() => router.push('/settings')}>
       {updateReady && <Text style={st.gearBadge}>1</Text>}
-    </Pressable>
+    </RoundButton>
   );
 }
 
-// The size at which the gear draws as large as the bar's own gear did (23pt across).
-const GEAR = 27;
-
 const styles = ({ c, fs }: Theme) =>
   StyleSheet.create({
-    gear: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
     gearBadge: {
       position: 'absolute',
-      top: 1,
-      right: -1,
+      top: -4,
+      right: -4,
       minWidth: 16,
       height: 16,
       borderRadius: 8,
@@ -196,9 +187,12 @@ const styles = ({ c, fs }: Theme) =>
     demo: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, margin: 16, padding: 12, borderRadius: 12, backgroundColor: c.surface },
     demoText: { flexShrink: 1, color: c.text, fontSize: fs(14) },
     demoGo: { color: c.accent, fontSize: fs(14), fontWeight: '600' },
-    // The heading of a group that folds: the row's own heading, with the chevron at its end.
-    foldHead: { flexDirection: 'row', alignItems: 'flex-end', paddingRight: 16, backgroundColor: c.bg },
-    foldTitle: { flex: 1 },
+    // The heading of a group that folds: a group's heading, with the chevron at its end.
+    foldHead: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', paddingRight: 24 },
+    foldMark: { marginBottom: 10 },
+    // Above a group with no heading, and under the last.
+    untitled: { height: 12 },
+    end: { height: 24 },
     hint: { fontSize: fs(12), color: c.muted, paddingTop: 8, paddingBottom: 24, paddingHorizontal: 16 },
     center: { textAlign: 'center', color: c.muted, fontSize: fs(15), paddingVertical: 40 },
     empty: { alignItems: 'center', gap: 10, paddingVertical: 56, paddingHorizontal: 16, opacity: 0.9 },

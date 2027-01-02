@@ -1,11 +1,11 @@
 import { t } from '@workoffdesk/i18n';
 import { useMacHistory } from '@workoffdesk/react/macHistory';
 import { useMemo } from 'react';
-import { ActivityIndicator, Pressable, SectionList, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, SectionList, StyleSheet, Text } from 'react-native';
 import { api } from '../client';
 import { PageHeader } from '../components/header';
 import { SearchField } from '../components/SearchField';
-import { MacRow, rowStyles } from '../components/rows';
+import { GroupCard, GroupLabel, MacRow } from '../components/rows';
 import { useTheme, type Theme } from '../theme';
 
 // Every Claude and Codex conversation on the Mac that no session here holds, by day, searched as it is typed;
@@ -13,9 +13,9 @@ import { useTheme, type Theme } from '../theme';
 export default function Conversations() {
   const theme = useTheme();
   const st = useMemo(() => styles(theme), [theme]);
-  const rs = useMemo(() => rowStyles(theme), [theme]);
   const { history, days, rows, q, loading, error, more } = useMacHistory(api);
-  const sections = days.map((d) => ({ title: d.title, data: d.rows }));
+  // A day is one card: its section holds the day's conversations as one item.
+  const sections = days.map((d) => ({ title: d.title, data: [d.rows] }));
 
   const empty = loading ? null : error ? null : (
     <Text style={st.center}>{q.trim() ? t.notFound(q.trim()) : t.noConversations}</Text>
@@ -37,10 +37,15 @@ export default function Conversations() {
         style={st.list}
         contentInsetAdjustmentBehavior="automatic"
         sections={sections}
-        keyExtractor={(r) => r.sessionId}
-        renderItem={({ item }) => <MacRow r={item} theme={theme} />}
-        renderSectionHeader={({ section }) => <Text style={rs.group}>{section.title}</Text>}
-        ItemSeparatorComponent={() => <View style={rs.rule} />}
+        keyExtractor={(day) => day[0].sessionId}
+        renderItem={({ item: day }) => (
+          <GroupCard theme={theme}>
+            {day.map((r) => (
+              <MacRow key={r.sessionId} r={r} theme={theme} />
+            ))}
+          </GroupCard>
+        )}
+        renderSectionHeader={({ section }) => <GroupLabel title={section.title} count={section.data[0].length} theme={theme} />}
         stickySectionHeadersEnabled={false}
         ListEmptyComponent={empty}
         ListFooterComponent={footer}

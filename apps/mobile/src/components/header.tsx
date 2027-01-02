@@ -6,21 +6,20 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAcrossPage } from '../hooks';
 import { useTheme } from '../theme';
-import { CloseButton } from './ui';
+import { Aura, CloseButton, RoundButton } from './ui';
 
 // The header of a pushed screen, drawn in the screen itself so all of it goes with the screen when it is swiped
-// back; items in the iOS bar stay where they are until the swipe is over.
+// back; items in the iOS bar stay where they are until the swipe is over. A round Back, the title beside it, and
+// whatever the page puts at the end, over the glow the list's bar has.
 export function PageHeader({ title, right }: { title: ReactNode; right?: ReactNode }) {
-  const { c } = useTheme();
   const insets = useSafeAreaInsets();
-  const across = useAcrossPage();
+  const across = useAcrossPage(16);
   return (
-    <View style={[s.bar, across, { paddingTop: insets.top, backgroundColor: c.surface, borderBottomColor: c.border }]}>
-      <Pressable style={s.side} accessibilityRole="button" accessibilityLabel={t.back} hitSlop={10} onPress={() => router.back()}>
-        <SymbolView name="chevron.left" tintColor={c.text} size={24} />
-      </Pressable>
+    <View style={[s.bar, across, { paddingTop: insets.top + 8 }]}>
+      <Aura />
+      <RoundButton icon="chevron.left" label={t.back} onPress={() => router.back()} />
       <View style={s.title}>{title}</View>
-      <View style={[s.side, s.right]}>{right}</View>
+      {right}
     </View>
   );
 }
@@ -48,11 +47,8 @@ export function SheetHeader({ title, onBack }: { title: string; onBack?: () => v
 }
 
 const s = StyleSheet.create({
-  // The bar's height and its items' place, as the list's own bar has them.
-  bar: { flexDirection: 'row', alignItems: 'center', paddingBottom: 10, borderBottomWidth: StyleSheet.hairlineWidth },
-  side: { minWidth: 56, height: 44, justifyContent: 'center', paddingHorizontal: 24 },
-  right: { alignItems: 'flex-end', paddingRight: 26 },
-  title: { flex: 1, alignItems: 'center' },
+  bar: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingBottom: 10 },
+  title: { flex: 1, minWidth: 0, alignItems: 'flex-start' },
   sheet: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingTop: 14, paddingBottom: 8 },
   sheetSide: { width: 44, justifyContent: 'center' },
   sheetEnd: { alignItems: 'flex-end' },

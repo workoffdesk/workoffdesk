@@ -27,7 +27,7 @@ import { KeyBar, QueueTray, ScreenSheet, TaskBar } from '../../components/Footer
 import { RenameSheet } from '../../components/RenameSheet';
 import { SessionPill } from '../../components/SessionPill';
 import { JumpContext } from '../../components/turn/common';
-import { Button, statusLook } from '../../components/ui';
+import { Button, RoundButton, statusLook } from '../../components/ui';
 import { useNow } from '@workoffdesk/react/clock';
 import { useAcrossPage } from '../../hooks';
 import { useSession } from '../../store';
@@ -136,7 +136,8 @@ function SessionScreen({ id }: { id: string }) {
                 {known?.title ?? t.session}
               </Text>
               <Text style={s.titleSub} numberOfLines={1}>
-                {look && <Text style={{ color: look.color ?? theme.c.muted, fontWeight: '600' }}>{`● ${look.label}  `}</Text>}
+                {look && <Text style={{ color: look.color ?? theme.c.muted, fontWeight: '500' }}>{`● ${look.label}`}</Text>}
+                {look && ' · '}
                 {shortPath(known?.cwd ?? '')}
               </Text>
             </Pressable>
@@ -144,9 +145,7 @@ function SessionScreen({ id }: { id: string }) {
           right={
             // An ended session has nothing left to do to it.
             !ended && (
-              <Pressable accessibilityRole="button" accessibilityLabel={t.sessionMenu} hitSlop={8} onPress={actions}>
-                <SymbolView name="ellipsis" tintColor={theme.c.text} size={24} />
-              </Pressable>
+              <RoundButton icon="ellipsis" label={t.sessionMenu} onPress={actions} />
             )
           }
         />

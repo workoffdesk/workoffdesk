@@ -20,7 +20,7 @@ const styles = ({ c, fs }: Theme) =>
     center: { alignItems: 'center' },
     small: { fontSize: fs(12), color: c.muted },
     mine: { alignItems: 'flex-end', gap: 3 },
-    bubble: { maxWidth: '88%', paddingVertical: 8, paddingHorizontal: 12, borderRadius: 16, borderBottomRightRadius: 6, backgroundColor: c.mine },
+    bubble: { maxWidth: '88%', paddingVertical: 10, paddingHorizontal: 14, borderRadius: 18, borderBottomRightRadius: 6, backgroundColor: c.mine },
     held: { opacity: 0.55 },
     bubbleText: { fontSize: fs(15), lineHeight: fs(15) * 1.45, color: c.mineText },
     bubbleLink: { textDecorationLine: 'underline' },
@@ -31,7 +31,8 @@ const styles = ({ c, fs }: Theme) =>
     webImages: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
     webImage: { fontSize: fs(13), color: c.accent, paddingVertical: 4 },
     pressed: { opacity: 0.6 },
-    reply: { paddingVertical: 14, paddingHorizontal: 17, borderRadius: 14, backgroundColor: c.surface2 },
+    // What the agent says is text on the page, with no bubble: only what you sent has one.
+    reply: { paddingVertical: 4, paddingHorizontal: 4 },
     pictures: { flexDirection: 'row', flexWrap: 'wrap', gap: PICTURE_GAP },
     files: { gap: 6, alignItems: 'flex-end', maxWidth: '88%' },
     file: { flexDirection: 'row', alignItems: 'center', gap: 8, maxWidth: '100%', paddingVertical: 8, paddingHorizontal: 12, borderRadius: 14, backgroundColor: c.surface2 },

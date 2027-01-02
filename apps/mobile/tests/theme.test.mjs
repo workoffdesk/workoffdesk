@@ -46,4 +46,39 @@ describe('theme', () => {
       assert.notEqual(pinned, colour(theme, 'rowHeld'));
     });
   }
+
+  // Hue of a #rrggbb colour, in degrees.
+  const hue = (hex) => {
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+    const max = Math.max(r, g, b);
+    const d = max - Math.min(r, g, b);
+    if (!d) return 0;
+    const h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    return (h * 60 + 360) % 360;
+  };
+  const apart = (a, b) => Math.min(Math.abs(hue(a) - hue(b)), 360 - Math.abs(hue(a) - hue(b)));
+
+  // The accent is the app's blue, for what you press or picked; a state never wears it (calm-glass note).
+  for (const [theme, blue] of [['dark', '#2f81f7'], ['light', '#0969da']]) {
+    test(`keeps the app's blue as the accent (${theme})`, () => {
+      assert.equal(colour(theme, 'accent'), blue);
+      assert.equal(colour(theme, 'mine'), blue);
+    });
+    for (const state of ['working', 'waiting', 'needsYou']) {
+      test(`draws ${state} in a hue apart from the accent (${theme})`, () => {
+        assert.match(colour(theme, state) ?? '', /^#[0-9a-f]{6}$/, 'precondition: the state colour is read');
+        assert.ok(apart(colour(theme, state), blue) >= 30, `${state} ${colour(theme, state)} near ${blue}`);
+      });
+    }
+    test(`tells waiting from unread by hue (${theme})`, () => {
+      assert.ok(apart(colour(theme, 'waiting'), colour(theme, 'needsYou')) >= 30);
+    });
+    for (const [fg, min] of [['text', 7], ['muted', 4.5], ['working', 4.5], ['waiting', 4.5]]) {
+      for (const bg of ['bg', 'surface']) {
+        test(`reads ${fg} on ${bg} (${theme})`, () => {
+          assert.ok(contrast(colour(theme, fg), colour(theme, bg)) >= min, `${fg} ${colour(theme, fg)} on ${bg} ${colour(theme, bg)}`);
+        });
+      }
+    }
+  }
 });

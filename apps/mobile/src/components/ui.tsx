@@ -1,7 +1,7 @@
 import { isAgent, type TermSession } from '@workoffdesk/client/base/api';
 import { statusLabel } from '@workoffdesk/client/model/format';
 import { t } from '@workoffdesk/i18n';
-import { SymbolView } from 'expo-symbols';
+import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import type { ReactNode } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { tint, useTheme, type Colors } from '../theme';
@@ -56,6 +56,7 @@ export function Button(props: {
         styles.btn,
         props.small && styles.small,
         { backgroundColor: kind === 'primary' ? c.accent : c.surface, borderColor: kind === 'primary' ? c.accent : c.border },
+        kind === 'primary' && !props.disabled && { shadowColor: c.accent, shadowOpacity: 0.3, shadowRadius: 9, shadowOffset: { width: 0, height: 4 } },
         props.disabled && styles.disabled,
         pressed && styles.pressed,
         props.style,
@@ -73,6 +74,35 @@ export function Button(props: {
           {props.label}
         </Text>
       )}
+    </Pressable>
+  );
+}
+
+// The faint glow of the accent behind a page's bar, over all of the bar it is put in and gone by its bottom edge,
+// so what is under the bar never cuts it off.
+export function Aura() {
+  const { c, dark } = useTheme();
+  return (
+    <View
+      pointerEvents="none"
+      style={[styles.aura, { experimental_backgroundImage: `radial-gradient(ellipse 90% 100% at 50% 0%, ${tint(c.accent, dark ? 26 : 16)}, transparent)` }]}
+    />
+  );
+}
+
+// A round button of a bar, on the page's surface with a thin edge.
+export function RoundButton({ icon, label, onPress, children }: { icon: SymbolViewProps['name']; label: string; onPress: () => void; children?: ReactNode }) {
+  const { c } = useTheme();
+  return (
+    <Pressable
+      style={({ pressed }) => [styles.round, { backgroundColor: pressed ? c.surface2 : c.surface, borderColor: c.border }]}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      hitSlop={6}
+      onPress={onPress}
+    >
+      <SymbolView name={icon} tintColor={c.text} size={18} weight="medium" />
+      {children}
     </Pressable>
   );
 }
@@ -119,6 +149,8 @@ export function Segments<T extends string>(props: { options: readonly { value: T
 }
 
 const styles = StyleSheet.create({
+  aura: { ...StyleSheet.absoluteFill },
+  round: { width: 36, height: 36, borderRadius: 18, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   segments: { flexDirection: 'row', padding: 4, gap: 4, borderRadius: 25 },
   segment: { flex: 1, minHeight: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 2 },
   chip: { fontWeight: '600', paddingVertical: 2, paddingHorizontal: 8, borderRadius: 999, overflow: 'hidden' },

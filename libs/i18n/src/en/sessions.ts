@@ -101,6 +101,8 @@ export const sessions = {
   deleteSessionTitle: 'Delete this session?',
   deleteSessionSub: "Its conversation goes from WorkOffDesk. Claude's or Codex's own record on the Mac is left as it is.",
   notFound: (q: string) => `Nothing found for “${q}”`,
+  needsYouGroup: 'Needs you',
+  sessionCount: (n: number, waiting: number) => (waiting ? `${n} sessions · ${waiting} waiting for you` : `${n} sessions`),
   endedSessions: 'Ended',
   listWidth: 'Session list width',
   listWidthHint: 'Drag to widen or narrow the list. Double-tap to put it back.',

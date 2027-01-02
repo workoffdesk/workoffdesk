@@ -11,8 +11,9 @@ export const matches = (s: TermSession, query: string) => {
 
 // cwd: the folder the group is of, a git repository's main folder or a folder outside git; null for a group
 // whose heading names no folder (the ended ones, or all of them when the list is not grouped). fold: for a group
-// its heading opens and folds, whether it is folded (its sessions then left out) and how many it holds.
-export type SessionGroup = { cwd: string | null; title: string | null; sessions: TermSession[]; fold?: { folded: boolean; count: number } };
+// its heading opens and folds, whether it is folded (its sessions then left out) and how many it holds. needs:
+// the sessions waiting for you.
+export type SessionGroup = { cwd: string | null; title: string | null; sessions: TermSession[]; fold?: { folded: boolean; count: number }; needs?: true };
 export type ListView = { sorted: TermSession[] | null; shown: TermSession[]; groups: SessionGroup[] };
 
 // Nothing runs in it: its agent quit, in the terminal left behind or gone from tmux with it (a past one).
@@ -21,7 +22,8 @@ const ended = (s: TermSession) => s.status === 'ended';
 // that does not say).
 const projectOf = (s: TermSession) => s.project ?? s.cwd;
 
-// The session list as both apps show it: the newest first, those that fit the search; the pinned ones first, the
+// The session list as both apps show it: the newest first, those that fit the search; those waiting for you first,
+// pinned or not, under a heading of their own; then the pinned ones, the
 // one pinned last on top, with no heading (their rows have a colour of their own); those running by project, the
 // one worked in last first, or as one when not grouped; then those that have ended in one group of their own, folded
 // to its heading as chosen (endedList), but for a search, which shows what fits. The running go without a heading when
@@ -29,10 +31,13 @@ const projectOf = (s: TermSession) => s.project ?? s.cwd;
 export function listView(sessions: TermSession[] | null, query: string, grouping: GroupingChoice, endedList: EndedChoice): ListView {
   const sorted = sessions && [...sessions].sort((a, b) => b.lastActivity - a.lastActivity);
   const shown = sorted?.filter((s) => matches(s, query)) ?? [];
-  const pinned = shown.filter((s) => s.pinned).sort((a, b) => b.pinned! - a.pinned!);
-  const rest = shown.filter((s) => !s.pinned);
+  const waiting = shown.filter((s) => s.status === 'waiting');
+  const others = shown.filter((s) => s.status !== 'waiting');
+  const pinned = others.filter((s) => s.pinned).sort((a, b) => b.pinned! - a.pinned!);
+  const rest = others.filter((s) => !s.pinned);
   const running = rest.filter((s) => !ended(s));
-  const groups: SessionGroup[] = pinned.length ? [{ cwd: null, title: null, sessions: pinned }] : [];
+  const groups: SessionGroup[] = waiting.length ? [{ cwd: null, title: t.needsYouGroup, sessions: waiting, needs: true }] : [];
+  if (pinned.length) groups.push({ cwd: null, title: null, sessions: pinned });
   if (grouping === 'none') {
     if (running.length) groups.push({ cwd: null, title: null, sessions: running });
   } else {

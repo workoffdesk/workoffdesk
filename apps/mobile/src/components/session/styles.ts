@@ -9,9 +9,9 @@ export const FOOTER_PAD = 10;
 export const styles = ({ c, fs }: Theme) =>
   StyleSheet.create({
     page: { flex: 1, backgroundColor: c.bg },
-    title: { alignItems: 'center', maxWidth: 260 },
-    titleText: { fontSize: fs(16), fontWeight: '600', color: c.text },
-    titleSub: { fontSize: fs(11), color: c.muted },
+    title: { alignSelf: 'stretch', gap: 2 },
+    titleText: { fontSize: fs(17), fontWeight: '600', color: c.text },
+    titleSub: { fontSize: fs(12), color: c.muted },
     chat: { flex: 1 },
     chatContent: { paddingHorizontal: 14, paddingVertical: 12 },
     entry: { paddingVertical: 7 },

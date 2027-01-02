@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { t } from '@workoffdesk/i18n';
 import { folderBeside, listView, matches } from '../../src/sessions/sessionListView';
 import type { TermSession } from '../../src/base/api';
 import { aSession } from '../helpers/fakes';
@@ -211,5 +212,41 @@ describe('folderBeside', () => {
     ['under the ended heading, which names no folder', { cwd: null, title: 'Ended' }, 'api'],
   ])('says a named row\'s folder only where no heading says it: %s', (_, group, folder) => {
     expect(folderBeside(named, { ...group, sessions: [named] })).toBe(folder);
+  });
+});
+
+describe('listView, with sessions waiting for you', () => {
+  const asks = aSession({ id: 'w1', title: 'Deploy?', cwd: '/srv/api', lastActivity: 45, status: 'waiting' });
+  const pinnedAsks = aSession({ id: 'w2', title: 'Pinned ask', cwd: '/Users/me/code/app', lastActivity: 15, status: 'waiting', pinned: 3 });
+  const pinnedIdle = aSession({ id: 'p1', title: 'Pinned idle', cwd: '/srv/api', lastActivity: 12, pinned: 2 });
+
+  it.each(['project', 'none'] as const)('lists them first, the newest first, under Needs you, pinned or not (%s)', (grouping) => {
+    const v = listView([app, asks, pinnedAsks, pinnedIdle, api], '', grouping, 'open');
+    expect(v.groups[0]).toEqual({ cwd: null, title: t.needsYouGroup, sessions: [asks, pinnedAsks], needs: true });
+    const rest = v.groups.slice(1).flatMap((g) => g.sessions.map((s) => s.id));
+    expect(rest).not.toContain('w1');
+    expect(rest).not.toContain('w2');
+    expect(rest).toContain('p1');
+  });
+
+  it('keeps to the search', () => {
+    expect(listView([asks, pinnedAsks, app], 'deploy', 'project', 'open').groups[0]).toMatchObject({ needs: true, sessions: [asks] });
+    expect(listView([asks, app], 'build', 'project', 'open').groups.some((g) => g.needs)).toBe(false);
+  });
+
+  it('has no such group when none waits', () => {
+    expect(listView([app, api, pinnedIdle], '', 'project', 'open').groups.some((g) => g.needs)).toBe(false);
+  });
+
+  it('gives a single running project no heading when the rest of it waits', () => {
+    const appAsks = aSession({ id: 'w3', title: 'Ask', cwd: '/Users/me/code/app', lastActivity: 70, status: 'waiting' });
+    expect(listView([appAsks, app, app2], '', 'project', 'open').groups).toEqual([
+      { cwd: null, title: t.needsYouGroup, sessions: [appAsks], needs: true },
+      { cwd: '/Users/me/code/app', title: null, sessions: [app, app2] },
+    ]);
+  });
+
+  it('says the project beside a row that waits', () => {
+    expect(folderBeside(asks, listView([asks, app], '', 'project', 'open').groups[0])).toBe('api');
   });
 });

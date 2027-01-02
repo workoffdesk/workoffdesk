@@ -99,6 +99,8 @@ export const sessions: typeof en = {
   deleteSessionTitle: '删除这个会话？',
   deleteSessionSub: '它的对话会从 WorkOffDesk 里删掉，Mac 上 Claude 或 Codex 自己的记录不受影响。',
   notFound: (q) => `没有找到「${q}」`,
+  needsYouGroup: '需要你',
+  sessionCount: (n, waiting) => (waiting ? `${n} 个会话 · ${waiting} 个等你` : `${n} 个会话`),
   endedSessions: '已结束',
   listWidth: '会话列表宽度',
   listWidthHint: '拖动可以调宽或调窄列表，双击恢复原来的宽度。',

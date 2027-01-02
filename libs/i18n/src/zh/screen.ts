@@ -35,6 +35,7 @@ export const screen: typeof en = {
   typedHint: '要自己写答案的话，点「看屏幕」用快捷键条作答',
   nextQuestion: '下一题',
   submit: '提交',
+  submitPick: (label) => `提交：${label}`,
   ticked: (n) => `（${n} 项）`,
   listSeparator: '、',
   optionsChanged: '选项已经变了，这是现在的',

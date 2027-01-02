@@ -4,7 +4,6 @@ import { SymbolView } from 'expo-symbols';
 import { Pressable, Text, View } from 'react-native';
 import { answers, api } from '../../client';
 import { useTheme } from '../../theme';
-import { Button } from '../ui';
 import { InPopup } from '../Popup';
 import { answerHooks, type CardProps } from '@workoffdesk/react/answers';
 import { useStyles } from './styles';
@@ -25,14 +24,26 @@ export function CardActions(props: CardProps & { busy: boolean }) {
   const popped = useContext(InPopup);
   return (
     <View style={s.actions}>
-      {!popped && <Button small label={t.escCancel} disabled={props.busy} onPress={() => props.onKey('\x1b')} />}
-      <Button small label={t.showScreen} onPress={props.onScreen} />
+      {!popped && <TextAction label={t.escCancel} disabled={props.busy} onPress={() => props.onKey('\x1b')} />}
+      <TextAction label={t.showScreen} onPress={props.onScreen} />
     </View>
   );
 }
 
+// A quiet action under a card's own: a word to press.
+export function TextAction({ label, disabled, onPress }: { label: string; disabled?: boolean; onPress: () => void }) {
+  const s = useStyles();
+  return (
+    <Pressable accessibilityRole="button" accessibilityState={{ disabled: !!disabled }} disabled={disabled} hitSlop={8} onPress={onPress} style={({ pressed }) => [pressed && s.optPressedText, disabled && s.disabled]}>
+      <Text style={s.textAction}>{label}</Text>
+    </Pressable>
+  );
+}
+
 // picked: one of a set only one of which is taken, and this the one; null when the option is not of such a set.
+// mark: the letter it is known by in its set.
 export function Option(props: {
+  mark?: string;
   label: string;
   detail?: string;
   code?: string;
@@ -62,6 +73,11 @@ export function Option(props: {
       {props.tick != null && (
         <View style={[s.tick, props.tick && s.ticked]}>
           <Text style={s.tickMark}>{props.tick ? '✓' : ''}</Text>
+        </View>
+      )}
+      {!!props.mark && (
+        <View style={[s.key, props.picked && s.keyPicked]}>
+          <Text style={[s.keyText, props.picked && s.keyTextPicked]}>{props.mark}</Text>
         </View>
       )}
       <View style={s.optText}>
