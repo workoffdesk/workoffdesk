@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { press } from '../KeyBar';
 import { Reply } from '../turn/Reply';
-import { CardActions, useAnswer, type CardProps } from './common';
+import { CardActions, FailedNote, SubmitPick, useAnswer, type CardProps } from './common';
 import { t } from '@workoffdesk/i18n';
 import { useAgentName } from '@workoffdesk/react/agentName';
 
@@ -9,7 +9,7 @@ import { useAgentName } from '@workoffdesk/react/agentName';
 // answer. Writing an answer of one's own is not one yet, so it goes on a click.
 export function ChoiceCard(props: CardProps) {
   const who = useAgentName();
-  const { busy, note, send } = useAnswer(props.sessionId, props.onDone, props.choices.context);
+  const { busy, note, maybeSent, send } = useAnswer(props.sessionId, props.onDone, props.choices.context);
   const [picked, setPicked] = useState<{ index: number; label: string } | null>(null);
   // An option picked before the options changed is not picked any more.
   const chosen = picked && props.choices.options[picked.index]?.label === picked.label ? picked : null;
@@ -40,10 +40,8 @@ export function ChoiceCard(props: CardProps) {
       {props.choices.options[props.choices.cursor]?.typed && (
         <div className="chat-note">{t.writeBelow}</div>
       )}
-      {note && <div className="chat-note">{note}</div>}
-      <button className="btn primary" disabled={busy || !chosen} {...press(() => chosen && send(chosen, chosen.label))}>
-        {t.submit}
-      </button>
+      <FailedNote note={note} maybeSent={maybeSent} />
+      <SubmitPick picked={chosen?.label ?? null} busy={busy} note={note} maybeSent={maybeSent} onSend={() => chosen && send(chosen, chosen.label)} onScreen={props.onScreen} />
       <CardActions {...props} busy={busy} />
     </div>
   );

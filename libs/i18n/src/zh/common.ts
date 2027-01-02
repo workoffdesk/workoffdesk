@@ -40,6 +40,7 @@ export const common: typeof en = {
   sending: '发送中…',
   sendingMessage: '正在发送的消息',
   tryAgain: '再试一次',
+  retryAnyway: '还是重试',
   macTooOld: '请更新 Mac 上的 WorkOffDesk',
   macTooOldWhy: (mac, needs) => `你的 Mac 上是 WorkOffDesk ${mac}，这个 App 需要 ${needs} 或更新的版本。在 Mac 上运行：`,
   device: '设备',

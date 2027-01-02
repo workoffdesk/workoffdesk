@@ -54,7 +54,12 @@ export const screen = {
   askOver: 'Already answered on the Mac',
   notPressed: 'Did not go through, tap again',
   escCancel: 'Esc to cancel',
-  youChose: 'You chose: ',
+  // A receipt of a question: who answered it, or that it went unanswered.
+  answeredOnPhone: 'You answered on your phone',
+  answeredHere: 'You answered here',
+  answered: 'Answered',
+  questionCancelled: 'Question cancelled',
+  notAnswered: (who: string) => `Not answered; ${who} no longer waits for it`,
   continueWord: 'Continue',
   moveAccount: 'Go on with another account',
   moveAccountTitle: 'Go on with another account?',

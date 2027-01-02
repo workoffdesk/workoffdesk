@@ -10,6 +10,9 @@ export type ChatEntry =
   | { kind: 'tools'; key: string; tools: (ToolTurn & { key: string })[]; going: boolean; end: string | undefined }
   | { kind: 'turn'; key: string; turn: Turn; repeated: Set<string> | undefined; sent: boolean; last: boolean; rewind: boolean; retry: boolean }
   | { kind: 'answer'; key: string; answer: Answer }
+  // Claude's question once answered or given up: each question and what was picked (null: nothing). here: picked
+  // on this device; at: when it was answered, on this device's clock.
+  | { kind: 'asked'; key: string; answers: { question: string; answer: string | null }[]; cancelled: boolean; here: boolean; at: number | undefined }
   | { kind: 'empty'; key: 'empty' }
   | { kind: 'live'; key: 'live'; text: string }
   | { kind: 'bubble'; key: string; message: Message }
@@ -45,8 +48,8 @@ export function chatEntries(input: ChatInput): { entries: ChatEntry[]; shown: Tu
   const quiet = status === 'idle' && !screen.choices && !screen.panel;
   const entries: ChatEntry[] = [];
   const inEntry = new Map<string, string>();
-  const chose = (key: string) => {
-    for (const answer of answered.get(key) ?? []) entries.push({ kind: 'answer', key: `answer-${answer.at}`, answer });
+  const chose = (key: string, shownAbove: Answer[] = []) => {
+    for (const answer of answered.get(key) ?? []) if (!shownAbove.includes(answer)) entries.push({ kind: 'answer', key: `answer-${answer.at}`, answer });
   };
 
   drawn.forEach((r, n) => {
@@ -62,6 +65,16 @@ export function chatEntries(input: ChatInput): { entries: ChatEntry[]; shown: Tu
     const turn = r.t;
     const i = order.get(turn.key)!;
     inEntry.set(turn.key, turn.key);
+    if (turn.k === 'tool' && turn.asks) {
+      const result = turn.result;
+      if (!result) return;
+      const picked = turn.asks.map((question) => ({ question, answer: result.answers?.[question] ?? null }));
+      const mine = (answered.get(turn.key) ?? []).filter((a) => picked.some((p) => p.answer === a.said));
+      const at = mine[0]?.at ?? (result.at ? onThisClock(Date.parse(result.at)) : undefined);
+      entries.push({ kind: 'asked', key: turn.key, answers: picked, cancelled: !result.answers, here: mine.length > 0, at });
+      chose(turn.key, mine);
+      return;
+    }
     entries.push({
       kind: 'turn',
       key: turn.key,

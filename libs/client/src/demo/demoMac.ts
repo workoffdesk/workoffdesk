@@ -3,6 +3,7 @@ import { CLOSE_GONE, type OpenSocket, type Socket, type SocketEvents } from '../
 import type { JournalRow, Message, Task } from '../journal/journalRows';
 import type { ChatItem } from '../model/chat';
 import { demoText, type DemoSessionText, type Step } from './content';
+import { LIST_ALIVE_MS } from '../sessions/sessionList';
 
 // The address of the Mac the demo simulates, which no real server has.
 export const DEMO_SERVER = 'demo:';
@@ -296,6 +297,8 @@ export function createDemoMac(o: { lang: 'en' | 'zh' }) {
     const sessionLine = path.match(new RegExp(`^/api/m/${MACHINE}/sessions/([^/]+)/ws$`));
     const s = sessionLine ? sims.get(sessionLine[1]) : null;
     const lines = s ? s.lines : sessionLine ? null : path === '/api/events' ? listLines : null;
+    // The demo's Mac says it is there, as a real one does, so its list stays live.
+    let beat: ReturnType<typeof setInterval> | undefined;
     const socket: Socket = {
       isOpen: () => up,
       send(data) {
@@ -312,6 +315,7 @@ export function createDemoMac(o: { lang: 'en' | 'zh' }) {
       close() {
         if (!up) return;
         up = false;
+        clearInterval(beat);
         lines?.delete(on);
         setTimeout(() => on.close(1000), 0);
       },
@@ -327,6 +331,7 @@ export function createDemoMac(o: { lang: 'en' | 'zh' }) {
       if (lines === listLines) {
         say(on, listed());
         say(on, heads());
+        beat = setInterval(() => up && say(on, { type: 'alive', machine: MACHINE }), LIST_ALIVE_MS);
       }
       if (s) {
         opened(s);

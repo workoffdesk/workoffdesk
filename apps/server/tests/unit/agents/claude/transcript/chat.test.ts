@@ -154,6 +154,35 @@ describe('chatItems', () => {
     expect(chatItems(record)).toEqual([]);
   });
 
+  // Claude's question, as Claude Code 2.1.358 records it: the questions in the call, what was picked beside its
+  // result, whose text is Claude Code's words for the model.
+  describe('a question Claude asked', () => {
+    const questions = [
+      { question: '发到哪里？', header: '部署', options: [{ label: '预发' }, { label: '生产' }], multiSelect: false },
+      { question: '跑哪些检查？', header: '检查', options: [{ label: 'Lint' }, { label: 'Tests' }], multiSelect: true },
+    ];
+    const asked = assistant({ type: 'tool_use', id: 'q1', name: 'AskUserQuestion', input: { questions } });
+
+    it('carries the questions it asked, in order', () => {
+      expect(chatItems(asked)).toEqual([{ k: 'tool', id: 'q1', name: 'AskUserQuestion', summary: '发到哪里？', asks: ['发到哪里？', '跑哪些检查？'], at }]);
+    });
+
+    it('carries what was picked for each, and when', () => {
+      const answers = { '发到哪里？': '预发', '跑哪些检查？': 'Lint, Tests' };
+      const record = user([{ type: 'tool_result', tool_use_id: 'q1', content: 'Your questions have been answered: …' }], { toolUseResult: { questions, answers, annotations: {} } });
+      expect(chatItems(record)).toEqual([{ k: 'result', id: 'q1', text: 'Your questions have been answered: …', error: false, answers, at }]);
+    });
+
+    it.each([
+      ['no answers', { questions }],
+      ['answers that are not words', { questions, answers: { '发到哪里？': 3 } }],
+      ['something else altogether', 'Error: Exit code 1'],
+    ])('carries no answers where it records %s', (_, toolUseResult) => {
+      const [r] = chatItems(user([{ type: 'tool_result', tool_use_id: 'q1', content: 'x' }], { toolUseResult }));
+      expect(r).not.toHaveProperty('answers');
+    });
+  });
+
   // Shapes from real transcripts (Claude Code 2.1.287–289): what a file tool changed, as Claude Code worked it
   // out, rides on the record of its result.
   const changed = (toolUseResult: unknown, extra: object = {}) =>

@@ -5,9 +5,11 @@ import { t } from '@workoffdesk/i18n';
 export type ChatItem =
   | { k: 'user'; text: string; at?: string }
   | { k: 'text'; text: string; at?: string }
-  | { k: 'tool'; id: string; name: string; summary: string; input?: string; at?: string; plan?: string }
-  // stopped: the call never ran; Claude Code was stopped (Esc) before it did.
-  | { k: 'result'; id: string; text: string; error: boolean; stopped?: true; image?: true; diff?: Diff }
+  // asks: the questions of Claude's question.
+  | { k: 'tool'; id: string; name: string; summary: string; input?: string; at?: string; plan?: string; asks?: string[] }
+  // stopped: the call never ran; Claude Code was stopped (Esc) before it did. answers: what was picked for each
+  // of Claude's questions, by question, and at, when.
+  | { k: 'result'; id: string; text: string; error: boolean; stopped?: true; image?: true; diff?: Diff; answers?: Record<string, string>; at?: string }
   | { k: 'note'; text: string; detail?: string; retry?: true; command?: true; at?: string }
   | { k: 'note'; event: NoteEvent; detail?: string; retry?: true }
   | { k: 'task'; id: string; subject?: string; status?: string }
@@ -245,7 +247,7 @@ function inTimeOrder(items: ChatItem[]): { i: ChatItem; n: number }[] {
 // that changed files lists them under its last words; one still going on, or ending otherwise, does not.
 export function turns(items: ChatItem[], base: number): Turn[] {
   const results = new Map<string, ToolResult>();
-  for (const i of items) if (i.k === 'result') results.set(i.id, { text: i.text, error: i.error, stopped: i.stopped, image: i.image, diff: i.diff });
+  for (const i of items) if (i.k === 'result') results.set(i.id, { text: i.text, error: i.error, stopped: i.stopped, image: i.image, diff: i.diff, answers: i.answers, at: i.at });
   const out: Turn[] = [];
   let changed = new Map<string, Changed>();
   const close = () => {
@@ -283,7 +285,7 @@ export function turns(items: ChatItem[], base: number): Turn[] {
 // at, so they go on even between one call's answer and the next call.
 export type Row = { k: 'one'; t: Turn } | { k: 'tools'; key: string; tools: (ToolTurn & { key: string })[]; going: boolean };
 
-const foldable = (t: Turn): t is ToolTurn & { key: string } => t.k === 'tool' && !t.plan && !(t.name === 'Read' && t.result?.image);
+const foldable = (t: Turn): t is ToolTurn & { key: string } => t.k === 'tool' && !t.plan && !t.asks && !(t.name === 'Read' && t.result?.image);
 
 // working: Claude is working on a turn.
 export function rows(shown: Turn[], working = false): Row[] {

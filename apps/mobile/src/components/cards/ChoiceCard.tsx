@@ -4,7 +4,7 @@ import { useContext } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { InPopup } from '../Popup';
 import type { CardProps } from '@workoffdesk/react/answers';
-import { CURRENT_MARK, DialogHead, useAnswer } from './common';
+import { CURRENT_MARK, DialogHead, FailedNote, useAnswer } from './common';
 import { useStyles } from './styles';
 import { AskCard } from './AskCard';
 
@@ -17,7 +17,7 @@ export function ChoiceCard(props: CardProps) {
 // on what it is for, and its options, the one it is at now ticked.
 function Picker(props: CardProps) {
   const s = useStyles();
-  const { busy, note, send } = useAnswer(props.sessionId, props.onDone, props.choices.context);
+  const { busy, note, maybeSent, send } = useAnswer(props.sessionId, props.onDone, props.choices.context);
   const { options, context } = props.choices;
   const head = pickerHead(context);
   return (
@@ -44,7 +44,7 @@ function Picker(props: CardProps) {
             </Pressable>
           );
         })}
-        {note && <Text style={s.note}>{note}</Text>}
+        <FailedNote note={note} maybeSent={maybeSent} />
       </ScrollView>
     </View>
   );

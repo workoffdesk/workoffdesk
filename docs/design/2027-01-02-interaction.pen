@@ -2581,7 +2581,7 @@
                       "fontSize": 13,
                       "fontWeight": "normal",
                       "lineHeight": 1.5,
-                      "content": "你在电脑前先答了。手机上的卡片马上收成灰色回执，写明「在 Mac 上回答了」和答案。手机上若已选了别的但没提交，补一句提醒，免得以为发出去了。",
+                      "content": "在别处先答了（Mac 上，或别的手机、网页）。手机上的卡片收成灰色回执，写「已回答」和答案——对话记录里看不出是在哪答的，所以不写地点。",
                       "textGrowth": "fixed-width"
                     },
                     {
@@ -2627,7 +2627,7 @@
                                   "width": 16,
                                   "height": 16,
                                   "library": "lucide",
-                                  "icon": "monitor",
+                                  "icon": "circle-check",
                                   "fill": "$muted"
                                 },
                                 {
@@ -2639,7 +2639,7 @@
                                   "fontFamily": "$font",
                                   "fontSize": 13,
                                   "fontWeight": "600",
-                                  "content": "在 Mac 上回答了",
+                                  "content": "已回答",
                                   "textGrowth": "fixed-width"
                                 },
                                 {
@@ -5270,7 +5270,7 @@
                                   "width": "fill_container",
                                   "descendants": {
                                     "kdafd": {
-                                      "content": "允许这一次"
+                                      "content": "提交：允许"
                                     }
                                   }
                                 }
@@ -8024,7 +8024,7 @@
                       "fontSize": 13,
                       "fontWeight": "normal",
                       "lineHeight": 1.5,
-                      "content": "列表照样显示上次的样子，顶部一条黄色说明，不清空、不转圈挡住。各行变淡，表示状态不确定；有没发出去的消息的那一行不变淡，写「1 条消息连上后自动发」。",
+                      "content": "列表照样显示上次的样子，搜索框下面一张黄色说明卡，不清空、不转圈挡住。各行变淡，表示状态不确定；有没发出去的消息的那一行不变淡，写「1 条消息连上后自动发」（这一条还没做）。",
                       "textGrowth": "fixed-width"
                     },
                     {
@@ -8119,60 +8119,74 @@
                         },
                         {
                           "type": "frame",
-                          "id": "IKqmd",
-                          "name": "Offline Banner",
+                          "id": "LKCDb",
+                          "name": "Offline Notice Wrap",
                           "width": "fill_container",
-                          "stroke": "#d2992266",
-                          "strokeWidth": {
-                            "bottom": 1
-                          },
-                          "fill": "#d299221f",
-                          "gap": 10,
+                          "layout": "vertical",
                           "padding": [
-                            10,
+                            12,
+                            16,
+                            0,
                             16
                           ],
-                          "alignItems": "center",
                           "children": [
                             {
-                              "type": "icon",
-                              "id": "S3xwSb",
-                              "name": "Offline Icon",
-                              "width": 18,
-                              "height": 18,
-                              "library": "lucide",
-                              "icon": "wifi-off",
-                              "fill": "$waiting"
-                            },
-                            {
                               "type": "frame",
-                              "id": "H7i8iq",
-                              "name": "Offline Text",
+                              "id": "IKqmd",
+                              "name": "Offline Banner",
                               "width": "fill_container",
-                              "layout": "vertical",
-                              "gap": 2,
+                              "stroke": "#d2992266",
+                              "strokeWidth": 1,
+                              "fill": "#d299221f",
+                              "cornerRadius": 12,
+                              "gap": 10,
+                              "padding": [
+                                10,
+                                16
+                              ],
+                              "alignItems": "center",
                               "children": [
                                 {
-                                  "type": "text",
-                                  "id": "u5FY9S",
-                                  "name": "Offline Title",
-                                  "fill": "$waiting",
-                                  "fontFamily": "$font",
-                                  "fontSize": 14,
-                                  "fontWeight": "600",
-                                  "content": "连不上 Mac，正在重连…"
+                                  "type": "icon",
+                                  "id": "S3xwSb",
+                                  "name": "Offline Icon",
+                                  "width": 18,
+                                  "height": 18,
+                                  "library": "lucide",
+                                  "icon": "wifi-off",
+                                  "fill": "$waiting"
                                 },
                                 {
-                                  "type": "text",
-                                  "id": "PNjfg",
-                                  "name": "Offline Sub",
+                                  "type": "frame",
+                                  "id": "H7i8iq",
+                                  "name": "Offline Text",
                                   "width": "fill_container",
-                                  "fill": "$muted",
-                                  "fontFamily": "$font",
-                                  "fontSize": 12,
-                                  "fontWeight": "normal",
-                                  "content": "会话一直在 Mac 上跑着。下面是 13:40 的样子。",
-                                  "textGrowth": "fixed-width"
+                                  "layout": "vertical",
+                                  "gap": 2,
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "u5FY9S",
+                                      "name": "Offline Title",
+                                      "fill": "$waiting",
+                                      "fontFamily": "$font",
+                                      "fontSize": 14,
+                                      "fontWeight": "600",
+                                      "content": "连不上 Mac，正在重连…"
+                                    },
+                                    {
+                                      "type": "text",
+                                      "id": "PNjfg",
+                                      "name": "Offline Sub",
+                                      "width": "fill_container",
+                                      "fill": "$muted",
+                                      "fontFamily": "$font",
+                                      "fontSize": 12,
+                                      "fontWeight": "normal",
+                                      "content": "会话一直在 Mac 上跑着。下面是 13:40 的样子。",
+                                      "textGrowth": "fixed-width"
+                                    }
+                                  ]
                                 }
                               ]
                             }

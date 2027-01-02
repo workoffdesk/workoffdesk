@@ -39,6 +39,8 @@ export const usePageFrame = (): PageFrame => {
 
 // The session list, live from /api/events while any screen shows it.
 export const useSessions = (): TermSession[] | null => useSyncExternalStore(sessionList.subscribe, sessionList.current);
+// Whether that list is what the Mac says now.
+export const useListReach = () => useSyncExternalStore(sessionList.subscribe, sessionList.reach);
 
 // A chat as the shared feed reads it (chatFeed.ts): as last shown in this run of the app, then from the Mac.
 export function useChat(sessionId: string, url: string) {

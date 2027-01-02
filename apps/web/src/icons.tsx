@@ -43,6 +43,13 @@ export const IconCheck = () => (
   <svg viewBox="0 0 24 24" {...base} aria-hidden><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
 );
 
+// What became of a question: answered, or given up (SF Symbols checkmark.circle and nosign, as the phone has them).
+export const IconAnswered = () => (
+  <svg viewBox="0 0 24 24" {...base} aria-hidden><circle cx="12" cy="12" r="9" /><path d="M8.5 12.5l2.5 2.5 4.5-5" /></svg>
+);
+export const IconGivenUp = () => (
+  <svg viewBox="0 0 24 24" {...base} aria-hidden><circle cx="12" cy="12" r="9" /><path d="M5.6 5.6l12.8 12.8" /></svg>
+);
 export const IconClose = () => (
   <svg viewBox="0 0 24 24" {...base} aria-hidden><path d="M18 6L6 18M6 6l12 12" /></svg>
 );

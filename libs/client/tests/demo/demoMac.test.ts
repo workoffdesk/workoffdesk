@@ -6,7 +6,7 @@ import { createChatFeeds } from '../../src/chat/chatFeed';
 import { createDemoMac, DEMO_SERVER } from '../../src/demo/demoMac';
 import { createJournals } from '../../src/journal/journal';
 import { createSessionLinks, type LinkState } from '../../src/sessions/sessionLink';
-import { createSessionList } from '../../src/sessions/sessionList';
+import { createSessionList, LIST_STALE_MS } from '../../src/sessions/sessionList';
 import { createMacHistory } from '../../src/sessions/macHistory';
 import { agentsOn, createSession } from '../../src/sessions/newSession';
 import { fetchLogins, fetchPasskeys } from '../../src/settings/signIns';
@@ -62,6 +62,15 @@ describe('the Mac the demo simulates', () => {
     expect(sessions.map((s) => s.kind).sort()).toEqual(['claude', 'claude', 'codex']);
     expect(sessions.map((s) => s.status).sort()).toEqual(['idle', 'idle', 'working']);
     expect(sessions.every((s) => s.title && s.cwd && s.lastActivity)).toBe(true);
+  });
+
+  it('keeps its list live, saying it is there as a real Mac does', async () => {
+    const seen: boolean[] = [];
+    const unseen = d.list.subscribe(() => seen.push(d.list.reach().live));
+    await settle(LIST_STALE_MS * 3);
+    unseen();
+    expect(d.list.current()?.length).toBeGreaterThan(0);
+    expect(seen).not.toContain(false);
   });
 
   it('gives a session its conversation, with tool calls and their results', async () => {

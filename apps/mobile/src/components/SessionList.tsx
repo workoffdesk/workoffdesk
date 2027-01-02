@@ -12,7 +12,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Alert, Pressable, SectionList, StyleSheet, Text, View } from 'react-native';
 import { useUpdateReady } from '../appUpdate';
 import { api, auth, endedChoice, groupingChoice, seen, sessionList, storage, visibility } from '../client';
-import { useLogin, useSessions } from '../hooks';
+import { useListReach, useLogin, useSessions } from '../hooks';
 import { scrollHolds } from '../scrollHold';
 import { useTheme, type Theme } from '../theme';
 import { RenameSheet } from './RenameSheet';
@@ -50,6 +50,7 @@ export function SessionList({ query, current = null }: { query: string; current?
   const theme = useTheme();
   const st = useMemo(() => styles(theme), [theme]);
   const sessions = useSessions();
+  const faded = !useListReach().live;
   const demo = isDemo(useLogin());
   const mac = useMacSessions(sessions ?? null);
   const [renaming, setRenaming] = useState<TermSession | null>(null);
@@ -88,7 +89,7 @@ export function SessionList({ query, current = null }: { query: string; current?
         sections={sections}
         keyExtractor={(group) => group[0].id}
         renderItem={({ item: group, section }) => (
-          <GroupCard needs={!!section.group.needs} theme={theme}>
+          <GroupCard needs={!!section.group.needs} faded={faded} theme={theme}>
             {group.map((item) => (
               <Row
                 key={item.id}

@@ -17,3 +17,8 @@ export function forgetSessions() {
 export function useSessions(): TermSession[] | null {
   return useSyncExternalStore(sessionList.subscribe, sessionList.current);
 }
+
+// Whether that list is what the Mac says now.
+export function useListReach() {
+  return useSyncExternalStore(sessionList.subscribe, sessionList.reach);
+}

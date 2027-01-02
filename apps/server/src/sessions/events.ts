@@ -5,6 +5,10 @@ import type { LocalMachine, TermSession } from './machine.js';
 // happened; each null for a shell or before there is any.
 export type LastSaid = (s: TermSession) => Promise<{ reply: string | null; at: number | null }>;
 
+// How often a listening page is told the Mac is there: a page that hears nothing for a few of these (the
+// client's LIST_STALE_MS) takes the Mac as not answering.
+export const ALIVE_MS = 10_000;
+
 export class EventHub {
   private readonly clients = new Set<WebSocket>();
   private pending: NodeJS.Timeout | null = null;
@@ -21,8 +25,10 @@ export class EventHub {
   async add(socket: WebSocket): Promise<void> {
     this.clients.add(socket);
     const ping = setInterval(() => socket.ping(), 25_000);
+    const alive = setInterval(() => socket.readyState === socket.OPEN && socket.send(JSON.stringify({ type: 'alive', machine: this.machine.id })), ALIVE_MS);
     socket.on('close', () => {
       clearInterval(ping);
+      clearInterval(alive);
       this.clients.delete(socket);
     });
     const snapshot = await this.snapshot();

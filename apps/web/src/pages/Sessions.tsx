@@ -12,7 +12,7 @@ import { folderBeside, listView } from '@workoffdesk/client/sessions/sessionList
 import { ACTION_PX, gestureOf, rowShift, staysOpen } from '@workoffdesk/client/sessions/rowSwipe';
 import { IconBack, IconGear, IconHistory, IconPlus, IconSearch, IconClaude, IconCodex, IconTerminal } from '../icons';
 import { navigate } from '../router';
-import { useSessions } from '../sessions';
+import { useListReach, useSessions } from '../sessions';
 import { seen, sessionList, storage, visibility } from '../platform';
 import { endedChoice, groupingChoice } from '../looks';
 import { useEndedList, useGrouping } from '@workoffdesk/react/settings';
@@ -133,6 +133,7 @@ function Row({ s, folder, open, current, unread, onOpen, actions }: { s: TermSes
 
 export function Sessions({ current }: { current?: string } = {}) {
   const sessions = useSessions();
+  const reach = useListReach();
   const mac = useMacSessions(sessions);
   const [creating, setCreating] = useState(false);
   const [query, setQuery] = useState('');
@@ -182,6 +183,12 @@ export function Sessions({ current }: { current?: string } = {}) {
           </button>
         </span>
       </header>
+      {!reach.live && (
+        <div className="list-unreached" role="alert">
+          <strong>{t.macNotReached}</strong>
+          <span>{t.macNotReachedSub(reach.heardAt === null ? null : listTime(reach.heardAt))}</span>
+        </div>
+      )}
       {problem && <p className="alert list-problem">{problem}</p>}
       {!sorted && <p className="muted center">{t.loading}</p>}
       {sorted?.length === 0 && (
@@ -193,7 +200,7 @@ export function Sessions({ current }: { current?: string } = {}) {
       )}
       {!!sorted?.length && shown.length === 0 && <p className="muted center">{t.notFound(query.trim())}</p>}
       {shown.length > 0 && (
-        <div className="sess-list">
+        <div className={reach.live ? 'sess-list' : 'sess-list unreached'}>
           {groups.map((g) => [
             g.fold ? (
               <h2 key={`g-${g.title}`} className="sess-group">

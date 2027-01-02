@@ -18,6 +18,17 @@ const MAX_DELAY = 30_000;
 // at a time, until it does. Plain requests often cross a slow line when a socket cannot.
 const ASK_AFTER_MS = 3000;
 const ASK_EVERY_MS = 5000;
+// The Mac says it is there more often than this (ALIVE_MS on the server): heard from no more for this long,
+// the list is not live, and a socket still open is given up for a new one.
+export const LIST_STALE_MS = 25_000;
+// How often the Mac says so: the server's ALIVE_MS, and the demo's.
+export const LIST_ALIVE_MS = 10_000;
+const LOOK_MS = 1000;
+
+// Whether the list shown is what the Mac says now; if not, when it was last heard from (null: not since the
+// app started, the list shown being the one kept on the device).
+export type ListReach = { live: true } | { live: false; heardAt: number | null };
+const LIVE: ListReach = { live: true };
 
 export type SessionListConfig = {
   open: OpenSocket;
@@ -84,6 +95,21 @@ export function createSessionList(config: SessionListConfig) {
   let heard = false;
   let asking = false;
   let askTimer: ReturnType<typeof setTimeout> | undefined;
+  // When the Mac was last heard from, and since when it has been listened for without a break.
+  let heardAt: number | null = null;
+  let listenedSince = 0;
+  let reach = LIVE;
+  let looking: ReturnType<typeof setInterval> | undefined;
+
+  const setReach = (next: ListReach) => {
+    if (next.live === reach.live && (next.live || (!reach.live && next.heardAt === reach.heardAt))) return;
+    reach = next;
+    for (const l of listeners) l();
+  };
+  const heardNow = () => {
+    heardAt = Date.now();
+    setReach(LIVE);
+  };
 
   const publish = (s: TermSession[] | null) => {
     said = s;
@@ -127,6 +153,7 @@ export function createSessionList(config: SessionListConfig) {
       asking = true;
       try {
         take((await asked()) as Parameters<typeof take>[0]);
+        heardNow();
       } catch {
         // the next ask, or the socket, brings it
       } finally {
@@ -151,6 +178,7 @@ export function createSessionList(config: SessionListConfig) {
         if (ws !== sock) return;
         delay = 1000;
         heard = true;
+        heardNow();
         take(JSON.parse(String(data)));
       },
       close: (code) => {
@@ -176,13 +204,27 @@ export function createSessionList(config: SessionListConfig) {
 
   // Phones drop sockets in the background without saying so, and one can stay open while nothing comes
   // through it any more: back in front, the list is asked for afresh.
-  const onVisibility = () => {
-    if (!config.visibility.visible()) return;
+  const reconnect = () => {
     const old = ws;
     ws = null;
     old?.close();
     delay = 1000;
     connect();
+  };
+  const onVisibility = () => {
+    if (!config.visibility.visible()) return;
+    listenedSince = Date.now();
+    reconnect();
+  };
+
+  // Nothing from the Mac for a while, though it says it is there every few seconds: it is not reached, or
+  // does not answer on a socket still open, which is given up for a new one.
+  const look = () => {
+    const now = Date.now();
+    if (now - Math.max(heardAt ?? 0, listenedSince) <= LIST_STALE_MS) return;
+    setReach({ live: false, heardAt });
+    listenedSince = now;
+    if (ws?.isOpen()) reconnect();
   };
 
   const start = () => {
@@ -190,12 +232,15 @@ export function createSessionList(config: SessionListConfig) {
     lingering = undefined;
     if (stopListening) return;
     stopListening = config.visibility.onChange(onVisibility);
+    listenedSince = Date.now();
+    looking = setInterval(look, LOOK_MS);
     connect();
   };
 
   const stop = () => {
     stopListening?.();
     stopListening = null;
+    clearInterval(looking);
     clearTimeout(timer);
     clearTimeout(askTimer);
     askTimer = undefined;
@@ -206,6 +251,9 @@ export function createSessionList(config: SessionListConfig) {
 
   return {
     current: () => current,
+
+    // For React's useSyncExternalStore, with subscribe: the same object until it changes.
+    reach: () => reach,
 
     // A session that has left the list, as it last was; null for one this device never saw.
     ended: (id: string): TermSession | null => read(ENDED_KEY).find((s) => s.id === id) ?? null,
@@ -254,6 +302,8 @@ export function createSessionList(config: SessionListConfig) {
       stop();
       names.clear();
       asOf = null;
+      heardAt = null;
+      reach = LIVE;
       publish(null);
       try {
         storage.removeItem(SESSIONS_KEY);

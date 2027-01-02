@@ -21,6 +21,10 @@ export class NetworkError extends TypeError {}
 // again (not a TypeError) nor said to have not arrived.
 export class NoAnswer extends Error {}
 
+// Whether an answer that did not go through found what it answered over, by the server's word (the options
+// changed, the session went): only then is what was shown read again rather than kept as it was.
+export const shownIsOver = (e: unknown) => e instanceof ApiError && (e.status === 409 || e.status === 404);
+
 // What went wrong, to show, always in words: what the server said (in the phone's words when it named a
 // code), that the server cannot be reached (in the caller's words, if it has them), or the caller's
 // fallback. Never what a platform or a page said.

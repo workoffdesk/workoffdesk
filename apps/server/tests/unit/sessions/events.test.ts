@@ -1,6 +1,6 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { WebSocket } from 'ws';
-import { EventHub } from '../../../src/sessions/events.js';
+import { ALIVE_MS, EventHub } from '../../../src/sessions/events.js';
 import { Journal } from '../../../src/journal/index.js';
 import type { Machine } from '../../../src/sessions/machine.js';
 
@@ -33,6 +33,30 @@ afterEach(() => {
 const settle = () => new Promise((r) => setTimeout(r, 150));
 
 describe('EventHub', () => {
+  // A page can tell a Mac that no longer answers from one with nothing to say only by hearing from it: the
+  // socket's own pings do not reach a page's code.
+  it('says it is there every ALIVE_MS while a page listens, and stops once it has gone', async () => {
+    vi.useFakeTimers();
+    try {
+      const m = failingMachine();
+      m.failing(false);
+      let closed = () => {};
+      const listening = { ...socket, on: (ev: string, cb: () => void) => void (ev === 'close' && (closed = cb)) } as unknown as WebSocket;
+      const hub = new EventHub(m.machine);
+      await hub.add(listening);
+      const alive = () => sent.filter((x) => JSON.parse(x).type === 'alive');
+      await vi.advanceTimersByTimeAsync(ALIVE_MS * 3);
+      expect(alive()).toHaveLength(3);
+      expect(JSON.parse(alive()[0])).toEqual({ type: 'alive', machine: 'local' });
+      closed();
+      await vi.advanceTimersByTimeAsync(ALIVE_MS * 3);
+      expect(alive()).toHaveLength(3);
+      hub.close();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('lives through a list that fails for a page joining, and sends it the next one', async () => {
     const m = failingMachine();
     const hub = new EventHub(m.machine);

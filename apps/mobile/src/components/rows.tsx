@@ -146,11 +146,12 @@ export function MacRow({ r, current = false, theme }: { r: RecentConversation; c
 }
 
 // A group of rows on one card, a hairline between them; the sessions waiting for you on one edged in amber.
-export function GroupCard({ needs = false, theme, children }: { needs?: boolean; theme: Theme; children: ReactNode[] }) {
+// faded: what it shows may not be so any more, the Mac not heard from.
+export function GroupCard({ needs = false, faded = false, theme, children }: { needs?: boolean; faded?: boolean; theme: Theme; children: ReactNode[] }) {
   const st = useMemo(() => rowStyles(theme), [theme]);
   const { c, dark } = theme;
   return (
-    <View style={[st.cardShadow, needs ? { shadowColor: c.waiting, shadowOpacity: dark ? 0.22 : 0.18, shadowRadius: 12 } : !dark && st.cardLift]}>
+    <View style={[st.cardShadow, needs ? { shadowColor: c.waiting, shadowOpacity: dark ? 0.22 : 0.18, shadowRadius: 12 } : !dark && st.cardLift, faded && { opacity: 0.6 }]}>
       <View style={[st.card, needs && { borderColor: tint(c.waiting, dark ? 35 : 50) }]}>
         {children.map((child, i) => (
           <View key={i}>

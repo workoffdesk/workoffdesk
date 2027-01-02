@@ -10,9 +10,13 @@ with all its worktrees is one project, under its main folder's name, and a row i
 it names that folder before what Claude said; a folder outside git is a project of its own. With one project
 there is no heading. **Settings → Session list → Not grouped** lists them all in one, each row naming its
 project; each phone or browser keeps its own choice. A row's picture is Claude's mark or Codex's, for the
-agent the session runs. A dot at the foot of a row's picture says Claude is
-at work; a red one at its top says there is something to look at: it waits for you (**Needs you** under the name), or has said something you have not opened.
-The search box at the foot filters by name or folder.
+agent the session runs. On the phone, the line under
+the name starts with its state in colour (**Working**, **Needs you**), and a pink dot at the end of the row says Claude
+has said something you have not opened; on the web, a dot at the foot of a row's picture says Claude is at work, and a
+red one at its top says there is something to look at. Sessions that wait for you are gathered at the top under
+**Needs you**, whatever their project. The search box, at the top on the phone and at the foot on the web, filters by
+name or folder. While the Mac cannot be reached, the list stays as it last was, faded, under a note saying when that
+was, and comes back by itself.
 
 A session is named after its conversation: the title Claude Code or Codex gives it, which follows what the
 conversation turns to, or the folder's name until there is one. Swipe a row left to **Rename** it, or tap the
@@ -109,12 +113,16 @@ up. The phone keeps a copy of what it has read, so reopening a session is instan
 
 ## Answering Claude
 
-- **Questions and permission prompts** become a card of options. A permission is answered on a tap; a question's
-  option is picked with a tap and sent with **Submit**, so a tap that missed is not an answer. Either way the Mac
+- **Questions and permission prompts** become a card of options. An option is picked with a tap and sent with
+  **Submit**, which names it, so a tap that missed is not an answer. An answer that did not go through leaves the
+  card and its pick, saying why; when the server did not answer, it may have arrived, so the card offers the screen
+  before trying again. Either way the Mac
   reads the screen again, and answers only if the options are still the same: Claude's question or plan goes
   to Claude Code through its hook, anything else as the keys you would press. **Write your own answer** moves to
   that option; you type the answer in the composer.
 - **Questions with several answers** are ticked in the card and sent in one go.
+- Claude's question, once answered or cancelled, leaves a receipt in the chat: what it asked, what was picked and
+  when, and whether it was answered on this device.
 - **Panels** opened by slash commands (`/usage`, `/config`, `/model`…) show as a card, with a bar above the
   composer while they are open. **Close (Esc)** closes them. While one is open, what you send stays in the
   composer, since it would go into the panel instead of to Claude.

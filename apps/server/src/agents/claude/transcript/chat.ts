@@ -7,10 +7,11 @@ import { unhandled } from '../../events.js';
 export type ChatItem =
   | { k: 'user'; text: string; at?: string }
   | { k: 'text'; text: string; at?: string }
-  // input: what it was asked to do, whole, when summary says less.
-  | { k: 'tool'; id: string; name: string; summary: string; input?: string; at?: string; plan?: string }
+  // input: what it was asked to do, whole, when summary says less. asks: the questions of Claude's question.
+  | { k: 'tool'; id: string; name: string; summary: string; input?: string; at?: string; plan?: string; asks?: string[] }
   // stopped: the call never ran; Claude Code was stopped (Esc) before it did.
-  | { k: 'result'; id: string; text: string; error: boolean; stopped?: true; image?: true; diff?: Diff }
+  // answers: what was picked for each of Claude's questions, by question, and at, when.
+  | { k: 'result'; id: string; text: string; error: boolean; stopped?: true; image?: true; diff?: Diff; answers?: Record<string, string>; at?: string }
   // A line between the turns: text as it is in the transcript, or an event the phone puts in its own words.
   // command: a command typed at Claude's prompt (`/exit`), which is what a message of those words became.
   | { k: 'note'; text: string; detail?: string; retry?: true; command?: true; at?: string }
@@ -60,8 +61,23 @@ function toolSaid(name: string, input: Record<string, unknown>): string {
     WebSearch: () => pick('query'),
     Agent: () => pick('description', 'prompt'),
     Task: () => pick('description', 'prompt'),
+    AskUserQuestion: () => questionsOf(input)[0],
   }[name];
   return named?.() ?? Object.values(input).map(str).find(Boolean) ?? '';
+}
+
+// The questions of Claude's question, in order.
+function questionsOf(input: Record<string, unknown>): string[] {
+  const qs = Array.isArray(input.questions) ? input.questions : [];
+  return qs.map((q) => str(q && typeof q === 'object' ? (q as { question?: unknown }).question : '')).filter(Boolean);
+}
+
+// What was picked for each of Claude's questions, as Claude Code records it beside the result.
+function answersOf(v: unknown): Record<string, string> | null {
+  const answers = v && typeof v === 'object' ? (v as { answers?: unknown }).answers : null;
+  if (!answers || typeof answers !== 'object') return null;
+  const all = Object.entries(answers);
+  return all.length && all.every(([, a]) => typeof a === 'string') ? (answers as Record<string, string>) : null;
 }
 
 export const toolSummary = (name: string, input: Record<string, unknown>) => clip(toolSaid(name, input).split('\n')[0], SUMMARY_MAX);
@@ -144,14 +160,16 @@ function fileChange(v: unknown): Diff | null {
   return { file: t.filePath, added, removed, ...(created ? { created: true as const } : {}), ...(all.length > DIFF_LINES_MAX ? { cut: true as const } : {}), hunks: kept };
 }
 
-function resultItems(results: ToolResult[], detail: unknown): ChatItem[] {
+function resultItems(results: ToolResult[], detail: unknown, at: string | undefined): ChatItem[] {
   const alone = results.length === 1 && !results[0].error;
   const diff = alone ? fileChange(detail) : null;
+  const answers = alone ? answersOf(detail) : null;
   const made = alone ? taskMade(detail) : null;
   const shown = results.map((b): ChatItem => {
     if (STOPPED.test(b.text)) return { k: 'result', id: b.id, text: '', error: false, stopped: true };
     const item: ChatItem = { k: 'result', id: b.id, text: clip(b.text, RESULT_MAX), error: b.error };
     if (diff) item.diff = diff;
+    if (answers) Object.assign(item, { answers }, at && { at });
     return b.image ? { ...item, image: true } : item;
   });
   const started = results.length === 1 ? backgroundStarted(detail, results[0].id) : [];
@@ -192,7 +210,8 @@ function replyItems(blocks: ReplyBlock[], at: string | undefined): ChatItem[] {
     const plan = planOf(name, b.input);
     const summary = toolSummary(name, b.input);
     const input = toolInput(name, b.input, summary);
-    return [{ k: 'tool', id: b.id, name, summary, ...(input && { input }), at, ...(plan && { plan }) }, ...taskItems(name, b.input)];
+    const asks = name === 'AskUserQuestion' ? questionsOf(b.input) : [];
+    return [{ k: 'tool', id: b.id, name, summary, ...(input && { input }), at, ...(plan && { plan }), ...(asks.length && { asks }) }, ...taskItems(name, b.input)];
   });
 }
 
@@ -228,7 +247,7 @@ function eventItems(e: ClaudeEvent): ChatItem[] {
     case 'claude:shellOutput':
       return e.text ? [{ k: 'note', text: clip(e.text, RESULT_MAX) }] : [];
     case 'claude:results':
-      return resultItems(e.results, e.detail);
+      return resultItems(e.results, e.detail, at);
     case 'claude:interrupted':
       return [{ k: 'note', event: { e: 'interrupted' }, retry: true }];
     case 'claude:compacted':

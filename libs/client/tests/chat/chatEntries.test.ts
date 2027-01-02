@@ -51,6 +51,59 @@ describe('chatEntries', () => {
     });
   });
 
+  // Claude's question, once answered or given up, is a receipt of what was asked and picked, not a call.
+  describe("Claude's question", () => {
+    const q: ChatItem = { k: 'tool', id: 'q1', name: 'AskUserQuestion', summary: '发到哪里？', asks: ['发到哪里？', '跑哪些检查？'], at: at(1) };
+    const chat = (...after: ChatItem[]) => view({ conv: 'c', items: items({ k: 'user', text: 'ship it', at: at(0) }, q, ...after) });
+    const answers = { '发到哪里？': '预发', '跑哪些检查？': 'Lint, Tests' };
+    const receipt = (i: ChatInput) => chatEntries(i).entries.find((e) => e.kind === 'asked');
+
+    it('is a receipt of each question and its answer once answered, in place of the call', () => {
+      const i = input({ view: chat({ k: 'result', id: 'q1', text: 'Your questions have been answered', error: false, answers, at: at(3) }) });
+      expect(kinds(i)).toEqual(['turn', 'asked']);
+      expect(receipt(i)).toEqual({
+        kind: 'asked',
+        key: 'q1',
+        answers: [{ question: '发到哪里？', answer: '预发' }, { question: '跑哪些检查？', answer: 'Lint, Tests' }],
+        cancelled: false,
+        here: false,
+        at: Date.parse(at(3)),
+      });
+    });
+
+    it('says it was answered here, when, and shows no second line for the pick kept on this device', () => {
+      const kept: Answer = { said: '预发', question: '☐ 部署', at: Date.parse(at(2)), after: { conv: 'c', turn: 'q1' } };
+      const i = input({ view: chat({ k: 'result', id: 'q1', text: '', error: false, answers, at: at(3) }), answers: [kept] });
+      expect(kinds(i)).toEqual(['turn', 'asked']);
+      expect(receipt(i)).toMatchObject({ here: true, at: kept.at });
+    });
+
+    it('keeps a pick kept on this device that is not one of its answers', () => {
+      const kept: Answer = { said: 'Yes', question: 'Go on?', at: Date.parse(at(2)), after: { conv: 'c', turn: 'q1' } };
+      const i = input({ view: chat({ k: 'result', id: 'q1', text: '', error: false, answers, at: at(3) }), answers: [kept] });
+      expect(kinds(i)).toEqual(['turn', 'asked', 'answer']);
+      expect(receipt(i)).toMatchObject({ here: false });
+    });
+
+    it.each([
+      ['stopped with Esc', { stopped: true as const }],
+      ['turned down', { error: true }],
+    ])('is a receipt of the question given up when %s', (_, how) => {
+      const i = input({ view: chat({ k: 'result', id: 'q1', text: '', error: false, ...how }) });
+      expect(receipt(i)).toMatchObject({ cancelled: true, answers: [{ question: '发到哪里？', answer: null }, { question: '跑哪些检查？', answer: null }] });
+    });
+
+    it('stands apart from the calls made just before it, not folded in with them', () => {
+      const read: ChatItem = { k: 'tool', id: 'r1', name: 'Read', summary: '/a' };
+      const i = input({ view: view({ conv: 'c', items: items({ k: 'user', text: 'ship it', at: at(0) }, read, q, { k: 'result', id: 'q1', text: '', error: false, answers, at: at(3) }) }) });
+      expect(kinds(i)).toEqual(['turn', 'turn', 'asked']);
+    });
+
+    it('is not drawn while it is still asked: the card is', () => {
+      expect(kinds(input({ view: chat() }))).toEqual(['turn']);
+    });
+  });
+
   describe('the Continue entry', () => {
     it('is offered while Claude is idle with nothing on screen and nothing in the tray', () => {
       expect(turn(input(), '1').retry).toBe(true);

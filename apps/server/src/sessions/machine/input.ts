@@ -101,7 +101,9 @@ export class Input {
       this.d.asks.keep(id, ...step.keep);
       return false;
     }
-    return this.d.asks.replyDialog(id, step.reply);
+    if (!this.d.asks.replyDialog(id, step.reply)) return false;
+    this.answered(id, true);
+    return true;
   }
 
   // The screen as it is once a choice was answered, or found changed, goes into the journal for the phone:
@@ -119,7 +121,7 @@ export class Input {
     }
     const ask = this.d.asks.hold(id, payload, hook);
     if (!ask) return false;
-    hook.onGone(() => this.d.asks.gone(id, ask.id) && this.interrupted(id));
+    hook.onGone(() => this.d.asks.gone(id, ask.id) && this.answered(id, false));
     this.s.emit();
     return true;
   }
@@ -127,14 +129,16 @@ export class Input {
   answer(id: string, askId: string, answer: Answer): boolean {
     if (this.d.store.get().sessions[id]?.kind === 'codex') return this.d.codex?.answer(id, askId, answer) ?? false;
     if (!this.d.asks.answer(id, askId, answer)) return false;
-    if (!answer.allow) this.interrupted(id);
+    this.answered(id, answer.allow);
     this.s.emit();
     return true;
   }
 
-  // A No to a permission prompt ends the turn, and no hook says so.
-  private interrupted(id: string): void {
-    if (this.s.statuses.get(id) === 'waiting' && !this.d.asks.list(id).length) this.p.status.setStatus(id, 'idle');
+  // Once nothing asked of the person is left, a session waits no more: it goes on with a Yes, and a No ends
+  // its turn. No hook says either until the tool is done, or at all.
+  private answered(id: string, goesOn: boolean): void {
+    if (this.s.statuses.get(id) !== 'waiting' || this.d.asks.list(id).length) return;
+    this.p.status.setStatus(id, goesOn ? 'working' : 'idle');
   }
 
   async type(id: string, text: string): Promise<void> {

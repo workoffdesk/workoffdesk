@@ -689,6 +689,14 @@ input, textarea { font: inherit; color: inherit; }
 .chat-stopped small { color: var(--muted); font-size: inherit; }
 .chat-stopped .chat-limit-how { flex-basis: 100%; }
 .chat-note summary { cursor: pointer; list-style: none; }
+.choice-failed { padding: 6px 10px; border-radius: 8px; font-size: calc(13px * var(--text-scale)); color: var(--danger); background: color-mix(in srgb, var(--danger) 12%, transparent); }
+.choice-failed.maybe { color: var(--waiting); background: color-mix(in srgb, var(--waiting) 12%, transparent); }
+.choice-two { display: flex; gap: 8px; }
+.list-unreached { display: flex; flex-direction: column; gap: 2px; margin: 8px 16px; padding: 10px 16px; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--waiting) 40%, transparent); background: color-mix(in srgb, var(--waiting) 12%, transparent); }
+.list-unreached strong { color: var(--waiting); font-size: calc(14px * var(--text-scale)); }
+.list-unreached span { color: var(--muted); font-size: calc(12px * var(--text-scale)); }
+.sess-list.unreached { opacity: 0.6; }
+.choice-two > .btn { flex: 1; }
 .chat-note summary::-webkit-details-marker { display: none; }
 .chat-note summary::after { content: ' ›'; }
 .chat-note[open] summary::after { content: ' ⌄'; }
@@ -891,9 +899,16 @@ span.pill-part { display: inline-flex; align-items: center; }
 .suggest-take small { display: none; }
 .suggest-take span { font-size: calc(14px * var(--text-scale)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .reply-actions { display: flex; gap: 16px; margin-top: -4px; }
-.chat-answered { align-self: center; display: flex; flex-direction: column; max-width: 90%; color: var(--muted); font-size: calc(13px * var(--text-scale)); text-align: center; }
-.chat-answered > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.chat-answered code, .choice-opt code { font-family: ui-monospace, 'SF Mono', Menlo, monospace; font-size: calc(12px * var(--text-scale)); color: var(--muted); }
+.receipt { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); }
+.receipt-top { display: flex; align-items: center; gap: 8px; color: var(--muted); }
+.receipt-top svg { width: 16px; height: 16px; flex: none; }
+.receipt.here .receipt-top svg, .receipt.here .receipt-who { color: var(--idle); }
+.receipt-who { font-weight: 600; font-size: calc(13px * var(--text-scale)); }
+.receipt-time { font-size: calc(12px * var(--text-scale)); }
+.receipt-question { color: var(--muted); font-size: calc(13px * var(--text-scale)); overflow-wrap: anywhere; }
+.receipt-answer { font-weight: 600; font-size: calc(15px * var(--text-scale)); overflow-wrap: anywhere; }
+.receipt-answer.none { color: var(--muted); }
+.receipt code, .choice-opt code { font-family: ui-monospace, 'SF Mono', Menlo, monospace; font-size: calc(12px * var(--text-scale)); color: var(--muted); }
 .choice-opt code { white-space: pre-wrap; overflow-wrap: anywhere; }
 .chat-plan { border: 1px solid var(--accent); border-radius: 14px; padding: 10px 14px 0; }
 .chat-plan-head { font-weight: 600; color: var(--accent); font-size: calc(13px * var(--text-scale)); }

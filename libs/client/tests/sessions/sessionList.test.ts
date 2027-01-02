@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { caughtUp, journalHeads } from '../../src/journal/pushes';
-import { createSessionList, SESSIONS_KEY } from '../../src/sessions/sessionList';
+import { createSessionList, LIST_STALE_MS, SESSIONS_KEY } from '../../src/sessions/sessionList';
 import { SLOW_MS, type Slow, type TermSession } from '../../src/base/api';
 import { brokenStorage, fakeServer, fakeVisibility, memoryStorage, type FakeSocket } from '../helpers/fakes';
 
@@ -30,6 +30,66 @@ afterEach(() => {
 });
 
 describe('createSessionList', () => {
+  // The list is live while the Mac is heard from: it says it is there every few seconds, as well as with each
+  // change. Heard from no more, whether the socket closed or went quiet while open, it says so, and when it
+  // last heard.
+  describe('whether the list is live', () => {
+    const alive = { type: 'alive', machine: 'local' };
+
+    it('is live while something comes from the Mac in time', () => {
+      const { server, list } = setup();
+      list.subscribe(vi.fn());
+      server.last().opens();
+      server.last().says(listOf('a'));
+      for (let i = 0; i < 5; i++) {
+        vi.advanceTimersByTime(LIST_STALE_MS - 1000);
+        server.last().says(alive);
+      }
+      expect(list.reach()).toEqual({ live: true });
+    });
+
+    it('is not, once an open socket has brought nothing for a while, and asks the Mac again on a new one', () => {
+      const { server, list } = setup();
+      const told = vi.fn();
+      list.subscribe(told);
+      server.last().opens();
+      server.last().says(listOf('a'));
+      const heardAt = Date.now();
+      told.mockClear();
+      vi.advanceTimersByTime(LIST_STALE_MS + 1000);
+      expect(list.reach()).toEqual({ live: false, heardAt });
+      expect(told).toHaveBeenCalled();
+      expect(server.sockets[0].closed).toBe(true);
+      expect(server.sockets).toHaveLength(2);
+      server.last().opens();
+      server.last().says(listOf('a'));
+      expect(list.reach()).toEqual({ live: true });
+      expect(list.current()?.map((s) => s.id)).toEqual(['a']);
+    });
+
+    it('is not, when the Mac cannot be reached at all, with the list kept on the device shown as of no known time', () => {
+      const kept = memoryStorage({ [SESSIONS_KEY]: JSON.stringify([session('a')]) });
+      const { server, list } = setup(kept);
+      list.subscribe(vi.fn());
+      expect(list.reach()).toEqual({ live: true });
+      for (let t = 0; t < LIST_STALE_MS + 1000; t += 1000) {
+        server.last().ends(1006);
+        vi.advanceTimersByTime(1000);
+      }
+      expect(list.reach()).toEqual({ live: false, heardAt: null });
+      expect(list.current()?.map((s) => s.id)).toEqual(['a']);
+    });
+
+    it('is live when the list asked for on its own comes, the socket not getting through', async () => {
+      const { server, list } = setup(memoryStorage(), async () => listOf('b'));
+      list.subscribe(vi.fn());
+      await vi.advanceTimersByTimeAsync(LIST_STALE_MS + 1000);
+      expect(server.last().open).toBe(false);
+      expect(list.current()?.map((s) => s.id)).toEqual(['b']);
+      expect(list.reach()).toEqual({ live: true });
+    });
+  });
+
   it('starts from the list kept on the device, and from nothing when that is damaged', () => {
     const kept = memoryStorage({ [SESSIONS_KEY]: JSON.stringify([session('a')]) });
     expect(setup(kept).list.current()?.map((s) => s.id)).toEqual(['a']);
@@ -297,7 +357,11 @@ describe('createSessionList', () => {
       expect(ask).toHaveBeenCalledTimes(2);
       server.last().opens();
       server.last().says(listOf('b'));
-      await vi.advanceTimersByTimeAsync(60_000);
+      // The Mac says it is there every 10 s (ALIVE_MS).
+      for (let i = 0; i < 6; i++) {
+        await vi.advanceTimersByTimeAsync(10_000);
+        server.last().says({ type: 'alive', machine: 'local' });
+      }
       expect(ask).toHaveBeenCalledTimes(2);
       expect(ids(list)).toEqual(['b']);
     });

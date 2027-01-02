@@ -13,8 +13,8 @@ import { chatEntries, type ChatEntry } from '@workoffdesk/client/chat/chatEntrie
 import type { ChatFeed } from '@workoffdesk/client/chat/chatFeed';
 import type { Session, SessionSnapshot } from '@workoffdesk/client/sessions/session';
 import { answers, chatFeeds, journals, visibility } from '../platform';
-import { duration } from '@workoffdesk/client/model/format';
-import { IconDown } from '../icons';
+import { duration, listTime } from '@workoffdesk/client/model/format';
+import { IconAnswered, IconDown, IconGivenUp } from '../icons';
 import { ChoiceCard } from './cards/ChoiceCard';
 import { PermissionCard } from './cards/PermissionCard';
 import { PanelCard } from './cards/PanelCard';
@@ -89,6 +89,20 @@ export function SendHeld(props: {
 }
 
 // limitActions: what the note of a limit that stopped the chat offers besides trying again.
+// What became of a question: answered here, elsewhere, or given up; then what was asked and picked.
+function Receipt({ how, at, children }: { how: 'here' | 'elsewhere' | 'cancelled'; at: number | undefined; children: ReactNode }) {
+  return (
+    <div className={`receipt ${how}`}>
+      <div className="receipt-top">
+        {how === 'cancelled' ? <IconGivenUp /> : <IconAnswered />}
+        <span className="receipt-who">{how === 'here' ? t.answeredHere : how === 'cancelled' ? t.questionCancelled : t.answered}</span>
+        {at !== undefined && <span className="receipt-time">{listTime(at)}</span>}
+      </div>
+      {children}
+    </div>
+  );
+}
+
 export function ChatView({ session, s, limitActions }: { session: Session; s: SessionSnapshot; limitActions?: ReactNode }) {
   const { view, status, id: sessionId } = s;
   const who = useAgentName();
@@ -195,13 +209,23 @@ export function ChatView({ session, s, limitActions }: { session: Session; s: Se
         );
       case 'answer':
         return (
-          <div className="chat-answered" title={e.answer.question}>
-            <span>
-              {t.youChose}
-              {e.answer.said}
-            </span>
+          <Receipt how="here" at={e.answer.at}>
+            {e.answer.question && <div className="receipt-question">{e.answer.question}</div>}
+            <div className="receipt-answer">{e.answer.said}</div>
             {e.answer.code && <code>{e.answer.code}</code>}
-          </div>
+          </Receipt>
+        );
+      case 'asked':
+        return (
+          <Receipt how={e.cancelled ? 'cancelled' : e.here ? 'here' : 'elsewhere'} at={e.at}>
+            {e.answers.map((a) => (
+              <Fragment key={a.question}>
+                <div className="receipt-question">{a.question}</div>
+                {!e.cancelled && <div className={a.answer === null ? 'receipt-answer none' : 'receipt-answer'}>{a.answer ?? t.notAnswered(who)}</div>}
+              </Fragment>
+            ))}
+            {e.cancelled && <div className="receipt-answer none">{t.notAnswered(who)}</div>}
+          </Receipt>
         );
       case 'empty':
         return (

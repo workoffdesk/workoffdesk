@@ -40,6 +40,7 @@ export const common = {
   sending: 'Sending…',
   sendingMessage: 'Message being sent',
   tryAgain: 'Try again',
+  retryAnyway: 'Retry anyway',
   macTooOld: 'Update WorkOffDesk on your Mac',
   macTooOldWhy: (mac: string, needs: string) => `Your Mac runs WorkOffDesk ${mac}; this app needs ${needs} or newer. On the Mac, run:`,
   device: 'Device',

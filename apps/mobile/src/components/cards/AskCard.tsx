@@ -1,13 +1,12 @@
 import { t } from '@workoffdesk/i18n';
 import { useContext, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
-import { Button } from '../ui';
 import { Markdown } from '../Markdown';
 import { useAgentName } from '@workoffdesk/react/agentName';
 import type { CardProps } from '@workoffdesk/react/answers';
 import { useStyles } from './styles';
 import { InPopup } from '../Popup';
-import { CardActions, Option, useAnswer, useFrame } from './common';
+import { CardActions, FailedNote, Option, SubmitPick, useAnswer, useFrame } from './common';
 
 const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 
@@ -16,7 +15,7 @@ const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 export function AskCard(props: CardProps) {
   const s = useStyles();
   const frame = useFrame();
-  const { busy, note, send } = useAnswer(props.sessionId, props.onDone, props.choices.context);
+  const { busy, note, maybeSent, send } = useAnswer(props.sessionId, props.onDone, props.choices.context);
   const { choices } = props;
   const who = useAgentName();
   const popped = useContext(InPopup);
@@ -51,8 +50,8 @@ export function AskCard(props: CardProps) {
           />
         ))}
         {choices.options[choices.cursor]?.typed && <Text style={s.note}>{t.writeBelow}</Text>}
-        {note && <Text style={s.note}>{note}</Text>}
-        <Button kind="primary" label={chosen ? t.submitPick(chosen.label) : t.submit} disabled={!chosen} busy={busy} style={s.submit} onPress={() => chosen && send(chosen, chosen.label)} />
+        <FailedNote note={note} maybeSent={maybeSent} />
+        <SubmitPick picked={chosen?.label ?? null} busy={busy} note={note} maybeSent={maybeSent} onSend={() => chosen && send(chosen, chosen.label)} onScreen={props.onScreen} />
       </ScrollView>
       <CardActions {...props} busy={busy} />
     </View>

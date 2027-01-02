@@ -1,6 +1,6 @@
 import { t } from '@workoffdesk/i18n';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ApiError, type ApiInit, createApi, errorText, serverBase } from '../../src/base/api';
+import { ApiError, type ApiInit, createApi, errorText, NetworkError, NoAnswer, serverBase, shownIsOver } from '../../src/base/api';
 
 const FALLBACK = 'Not opened';
 
@@ -16,6 +16,26 @@ async function failureOf(net: (url: string, init: RequestInit) => Promise<Respon
 }
 
 const html = (status: number) => () => Promise.resolve(new Response('<html><body><h1>502 Bad Gateway</h1></body></html>', { status, statusText: 'Bad Gateway', headers: { 'content-type': 'text/html' } }));
+
+// An answer that did not go through leaves what it answered shown, pick and all, unless the server said what was
+// shown is over: a screen read now may not come either, and the card would go with nothing to say what became of it.
+describe('shownIsOver', () => {
+  it.each([
+    ['the options changed', new ApiError(409, 'changed')],
+    ['the session is gone', new ApiError(404, 'gone')],
+  ])('is so when the server said %s', (_, e) => {
+    expect(shownIsOver(e)).toBe(true);
+  });
+
+  it.each([
+    ['sent and never answered', new NoAnswer()],
+    ['the server could not be reached', new NetworkError('fetch failed')],
+    ['the server failed', new ApiError(502, '')],
+    ['something else went wrong', new Error('x')],
+  ])('is not when %s', (_, e) => {
+    expect(shownIsOver(e)).toBe(false);
+  });
+});
 
 describe('errorText', () => {
   beforeEach(() => vi.useFakeTimers());

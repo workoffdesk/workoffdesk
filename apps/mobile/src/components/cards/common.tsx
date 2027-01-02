@@ -5,6 +5,7 @@ import { Pressable, Text, View } from 'react-native';
 import { answers, api } from '../../client';
 import { useTheme } from '../../theme';
 import { InPopup } from '../Popup';
+import { Button } from '../ui';
 import { answerHooks, type CardProps } from '@workoffdesk/react/answers';
 import { useStyles } from './styles';
 
@@ -27,6 +28,42 @@ export function CardActions(props: CardProps & { busy: boolean }) {
       {!popped && <TextAction label={t.escCancel} disabled={props.busy} onPress={() => props.onKey('\x1b')} />}
       <TextAction label={t.showScreen} onPress={props.onScreen} />
     </View>
+  );
+}
+
+// Why an answer did not go through: it did not, in red, or it may have all the same, in amber.
+export function FailedNote({ note, maybeSent }: { note: string | null; maybeSent: boolean }) {
+  const s = useStyles();
+  const { c } = useTheme();
+  if (!note) return null;
+  return (
+    <View style={[s.failed, maybeSent && s.failedMaybe]} accessibilityRole="alert">
+      <SymbolView name={maybeSent ? 'questionmark.circle' : 'exclamationmark.circle'} size={15} tintColor={maybeSent ? c.waiting : c.danger} />
+      <Text style={[s.failedText, maybeSent && s.failedTextMaybe]}>{note}</Text>
+    </View>
+  );
+}
+
+// The button a card's pick goes with, naming it: nothing goes on a tap of an option alone. Once an answer did
+// not go through it tries again; once it may have gone all the same, the screen is offered first.
+export function SubmitPick(props: { picked: string | null; busy: boolean; note: string | null; maybeSent: boolean; onSend: () => void; onScreen: () => void }) {
+  const s = useStyles();
+  if (props.maybeSent && props.picked)
+    return (
+      <View style={s.twoButtons}>
+        <Button label={t.showScreen} style={s.half} onPress={props.onScreen} />
+        <Button kind="primary" label={t.retryAnyway} busy={props.busy} style={s.half} onPress={props.onSend} />
+      </View>
+    );
+  return (
+    <Button
+      kind="primary"
+      label={!props.picked ? t.submit : props.note ? t.tryAgain : t.submitPick(props.picked)}
+      disabled={!props.picked}
+      busy={props.busy}
+      style={s.submit}
+      onPress={props.onSend}
+    />
   );
 }
 

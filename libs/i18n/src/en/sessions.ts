@@ -114,6 +114,8 @@ export const sessions = {
   loginFailedOther: 'Login failed. Try again.',
   tooManyTries: (min: number) => `Too many tries, try again in ${min} min`,
   loginFailed: (status: number) => `Login failed (${status})`,
+  macNotReached: "Can't reach the Mac, reconnecting…",
+  macNotReachedSub: (at: string | null) => `Sessions keep running on the Mac.${at ? ` This is how they were at ${at}.` : ''}`,
   noServer: 'Cannot reach the server, check the network',
   noAnswer: 'The server did not answer, so this may or may not have happened. Check before trying again',
   unknownPasskey: 'This passkey is not recognized. Log in with the password, then add this device in Settings.',

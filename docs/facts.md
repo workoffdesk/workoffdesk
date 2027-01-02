@@ -334,6 +334,14 @@ Checked against the source on 2026-10-07 unless a line says otherwise.
   before answering, and answers nothing if the choices changed; Claude's question and plan are answered through
   the `PermissionRequest` hook Claude Code holds open for them, anything else by keys.
   (`apps/server/src/agents/claude/screen/choices.ts`, `apps/server/src/agents/claude/hooks/dialogs.ts`)
+- On the phone and the web, an option of a question or a permission prompt is picked with a tap and sent with
+  Submit, which names it. An answer that did not go through keeps the card and its pick; one the server did not
+  answer may have arrived, and the card offers the screen before trying again. (`apps/mobile/src/components/cards/common.tsx`
+  `SubmitPick`, `apps/web/src/components/cards/common.tsx`, `libs/client/src/base/api.ts` `shownIsOver`,
+  `libs/client/tests/base/api.test.ts`; checked 2027-01-03)
+- Claude's question, answered or cancelled, is a receipt in the chat of each question and what was picked, read from
+  the transcript, saying when and whether it was answered on this device. (`apps/server/src/agents/claude/transcript/chat.ts`,
+  `libs/client/src/chat/chatEntries.ts`, `libs/client/tests/chat/chatEntries.test.ts`; checked 2027-01-03)
 - Panels opened by slash commands (`/usage`, `/config`, `/model`…) are shown as a card with a close button.
   (`apps/server/src/agents/claude/screen/panel.ts`)
 - Messages sent while Claude works go straight into Claude's own queue; while it starts, asks something,
@@ -385,12 +393,25 @@ Checked against the source on 2026-10-07 unless a line says otherwise.
   (`apps/web/src/components/QueueTray.tsx`)
 - While a panel is open, what is sent stays in the composer. (e2e `chat.spec.ts` panel tests)
 - While no Mac terminal is attached, the window is 100×50. (`apps/server/src/sessions/machine.ts` `CHAT_SIZE`)
+- On the phone, a row's second line starts with its state in its colour (`Sub` in `apps/mobile/src/components/rows.tsx`),
+  and something unread is a pink dot at its end; the search field is at the top (`ListBar.tsx`). Sessions waiting for
+  you are listed first under Needs you on both (`libs/client/src/sessions/sessionListView.ts`,
+  `libs/client/tests/sessions/sessionListView.test.ts`). While the Mac is not heard from, both show a note of when the
+  list was last heard from and fade its rows (`ListBar.tsx` `NotReached`, `apps/web/src/pages/Sessions.tsx`). (checked 2027-01-03)
 - Sessions can be renamed by swiping a row left or tapping the title; Save is off while the name is empty.
   A row has the session's name and time on its first line (`sess-top`), and its folder and what was said last under them (`sess-sub`); its picture is the mark of the agent it runs, Claude's or Codex's, in that agent's colours (`IconClaude`, `IconCodex` in `apps/web/src/icons.tsx`; `AgentMark` in `apps/mobile/src/components/rows.tsx`); the list marks a session at work with a dot on its picture (`Sessions.tsx` `busy`), and one with something unread, or that needs you, with a red dot (`unread`, `needs-you`), Needs you also with a badge (`sess-badge`); SDK-started conversations are folded under
   Sessions of automated tasks; a recent conversation opens read-only until Continue on the phone, or, while
   it is open in a terminal on the Mac, Take over to the phone. (`apps/web/src/pages/Sessions.tsx`, `NewSessionSheet.tsx`, `libs/i18n`)
 
 ## Status and notifications
+
+- A session answered from the phone stops waiting at once: it goes on when allowed or answered, and its turn ends
+  when told No. (`apps/server/src/sessions/machine/input.ts` `answered`, `apps/server/tests/unit/sessions/machine.status.test.ts`;
+  checked 2027-01-03)
+- The server says it is there on the session list's socket every 10 seconds; a list that hears nothing from the
+  Mac for 25 seconds says it cannot reach the Mac, keeps showing the list as it last was, faded, and connects again.
+  (`apps/server/src/sessions/events.ts` `ALIVE_MS`, `libs/client/src/sessions/sessionList.ts` `LIST_STALE_MS`,
+  `libs/client/tests/sessions/sessionList.test.ts`; checked 2027-01-03)
 
 - Claude's state (working, waiting for you, idle) comes from Claude Code hooks, sent over an owner-only Unix
   socket in the service's home. The hooks are passed to each session with `--settings`; your own Claude Code

@@ -1,8 +1,9 @@
 import { isLimit, type OnScreen } from '@workoffdesk/client/model/chat';
 import type { ChatEntry } from '@workoffdesk/client/chat/chatEntries';
-import { duration } from '@workoffdesk/client/model/format';
+import { duration, listTime } from '@workoffdesk/client/model/format';
 import { t } from '@workoffdesk/i18n';
-import type { ReactNode } from 'react';
+import { SymbolView } from 'expo-symbols';
+import { Fragment, type ReactNode } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
 import { WaitingBar } from '../cards/bars';
 import { ChoiceCard } from '../cards/ChoiceCard';
@@ -14,6 +15,22 @@ import { SentBubble } from '../turn/bubbles';
 import type { Theme } from '../../theme';
 import type { S } from './styles';
 import { BackgroundBar } from './parts';
+
+// What became of a question: answered on this phone, elsewhere, or given up; then what was asked and picked.
+function Receipt({ s, theme, how, at, children }: { s: S; theme: Theme; how: 'here' | 'elsewhere' | 'cancelled'; at: number | undefined; children: ReactNode }) {
+  const here = how === 'here';
+  const icon = how === 'cancelled' ? 'nosign' : 'checkmark.circle';
+  return (
+    <View style={s.receipt}>
+      <View style={s.receiptTop}>
+        <SymbolView name={icon} size={16} tintColor={here ? theme.c.idle : theme.c.muted} />
+        <Text style={[s.receiptWho, here && s.receiptWhoHere]}>{here ? t.answeredOnPhone : how === 'cancelled' ? t.questionCancelled : t.answered}</Text>
+        {at !== undefined && <Text style={s.receiptTime}>{listTime(at)}</Text>}
+      </View>
+      {children}
+    </View>
+  );
+}
 
 export type EntryProps = { id: string; s: S; theme: Theme; who: string; now: number; limitActions?: ReactNode; send: (data: string) => void; press: (data: string) => boolean; reread: () => void; onScreen: () => void };
 
@@ -38,17 +55,23 @@ export function entryNode(e: ChatEntry, { id, s, theme, who, now, limitActions, 
     case 'answer':
       return (
         // What it allows from now on goes under it as code, cut short: the card had it whole.
-        <View style={s.answeredBox}>
-          <Text style={s.answered} numberOfLines={2}>
-            {t.youChose}
-            {e.answer.said}
-          </Text>
-          {e.answer.code && (
-            <Text style={[s.answered, s.answeredCode]} numberOfLines={2}>
-              {e.answer.code}
-            </Text>
-          )}
-        </View>
+        <Receipt s={s} theme={theme} how="here" at={e.answer.at}>
+          {!!e.answer.question && <Text style={s.receiptQuestion} numberOfLines={2}>{e.answer.question}</Text>}
+          <Text style={s.receiptAnswer} numberOfLines={3}>{e.answer.said}</Text>
+          {e.answer.code && <Text style={s.receiptCode} numberOfLines={2}>{e.answer.code}</Text>}
+        </Receipt>
+      );
+    case 'asked':
+      return (
+        <Receipt s={s} theme={theme} how={e.cancelled ? 'cancelled' : e.here ? 'here' : 'elsewhere'} at={e.at}>
+          {e.answers.map((a) => (
+            <Fragment key={a.question}>
+              <Text style={s.receiptQuestion}>{a.question}</Text>
+              {!e.cancelled && <Text style={[s.receiptAnswer, a.answer === null && s.receiptNone]}>{a.answer ?? t.notAnswered(who)}</Text>}
+            </Fragment>
+          ))}
+          {e.cancelled && <Text style={[s.receiptAnswer, s.receiptNone]}>{t.notAnswered(who)}</Text>}
+        </Receipt>
       );
     case 'empty':
       return (

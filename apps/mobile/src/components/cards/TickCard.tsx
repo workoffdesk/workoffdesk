@@ -4,13 +4,13 @@ import { Button } from '../ui';
 import { useAgentName } from '@workoffdesk/react/agentName';
 import type { CardProps } from '@workoffdesk/react/answers';
 import { useStyles } from './styles';
-import { CardActions, Option, useFrame, useTicks } from './common';
+import { CardActions, FailedNote, Option, useFrame, useTicks } from './common';
 
 // A question that takes several answers: ticks stay in the card until it is sent, all at once.
 export function TickCard(props: CardProps) {
   const s = useStyles();
   const frame = useFrame();
-  const { busy, note, ticked, flip, sendTicks } = useTicks(props);
+  const { busy, note, maybeSent, ticked, flip, sendTicks } = useTicks(props);
   const { options, submit } = props.choices;
   const who = useAgentName();
   return (
@@ -23,7 +23,7 @@ export function TickCard(props: CardProps) {
           ),
         )}
         {options.some((o) => o.typed) && <Text style={s.note}>{t.typedHint}</Text>}
-        {note && <Text style={s.note}>{note}</Text>}
+        <FailedNote note={note} maybeSent={maybeSent} />
         <Button kind="primary" label={`${submit === 'Next' ? t.nextQuestion : t.submit} ${t.ticked(ticked.size)}`} disabled={busy} onPress={sendTicks} />
       </ScrollView>
       <CardActions {...props} busy={busy} />
