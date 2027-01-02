@@ -1,4 +1,4 @@
-import { execFile } from 'node:child_process';
+import { execWithin } from '../system/within.js';
 
 // What a Claude started here in a terminal's place keeps of that terminal's environment: all of it, so what
 // was set up there goes on working (a virtualenv, a cloud profile, the hooks of the app the terminal is in),
@@ -31,8 +31,9 @@ const PS_MS = 5_000;
 
 const ps = (args: string[]) =>
   new Promise<string>((resolve, reject) =>
-    execFile('/bin/ps', ['-ww', ...args], { timeout: PS_MS, maxBuffer: 16 * 1024 * 1024 }, (err, stdout) =>
-      err ? reject(err) : resolve(String(stdout).replace(/\n$/, '')),
+    execWithin('/bin/ps', ['-ww', ...args], { ms: PS_MS }).then(
+      ({ err, stdout }) => (err ? reject(err) : resolve(stdout.replace(/\n$/, ''))),
+      reject,
     ),
   );
 

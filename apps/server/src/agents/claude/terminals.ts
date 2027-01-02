@@ -1,6 +1,6 @@
-import { execFile } from 'node:child_process';
 import { open } from 'node:fs/promises';
 import { turnInTranscript } from './transcript/turn.js';
+import { execWithin, TookTooLong } from '../../system/within.js';
 
 // The interactive Claude sessions open on this Mac outside WorkOffDesk, as Claude Code itself lists them
 // (`claude agents --json`, once for every config dir a running Claude uses): each one's process, the conversation it writes and whether it is at work. busy: a turn or a shell it started
@@ -38,8 +38,9 @@ export class MacUnanswered extends Error {
 
 const run = (bin: string, args: string[], env?: NodeJS.ProcessEnv) =>
   new Promise<string>((resolve, reject) =>
-    execFile(bin, args, { timeout: LIST_MS, maxBuffer: 16 * 1024 * 1024, env }, (err, stdout) =>
-      err ? reject(err.killed ? new MacUnanswered() : err) : resolve(String(stdout)),
+    execWithin(bin, args, { ms: LIST_MS, env }).then(
+      ({ err, stdout }) => (err ? reject(err) : resolve(stdout)),
+      (e) => reject(e instanceof TookTooLong ? new MacUnanswered() : e),
     ),
   );
 

@@ -1,8 +1,8 @@
-import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, realpathSync } from 'node:fs';
 import { join } from 'node:path';
 import type { AccountLimits } from '../../system/store.js';
+import { execWithin } from '../../system/within.js';
 
 // The Claude accounts on this Mac. Claude Code keeps each in a config dir picked by CLAUDE_CONFIG_DIR: the
 // default is ~/.claude with ~/.claude.json beside it and the Keychain item "Claude Code-credentials"; any
@@ -48,7 +48,10 @@ function readAccount(file: string): { email: string; ready: boolean } | null {
 
 // Only the item's attributes are read: no prompt, and no secret leaves the Keychain.
 const keychainHas = (service: string) =>
-  new Promise<boolean>((resolve) => execFile('/usr/bin/security', ['find-generic-password', '-s', service], { timeout: SECURITY_MS }, (err) => resolve(!err)));
+  execWithin('/usr/bin/security', ['find-generic-password', '-s', service], { ms: SECURITY_MS }).then(
+    ({ err }) => !err,
+    () => false,
+  );
 
 export class ClaudeAccounts {
   private last: { at: number; accounts: ClaudeAccount[] } | null = null;

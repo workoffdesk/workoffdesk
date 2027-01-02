@@ -1,4 +1,4 @@
-import { execFile } from 'node:child_process';
+import { execWithin } from '../system/within.js';
 
 // An agent session's pane starts as `<shell> -lc '<agent> …; exec <shell> -l'`. That process waits for the
 // agent and, however the agent ends, becomes the login shell: while its command line is still the wrapper's,
@@ -8,11 +8,12 @@ const LOOK_MS = 5_000;
 const QUIT_LOOK_MS = 100;
 
 const run = (bin: string, args: string[]) =>
-  new Promise<{ code: number; out: string } | null>((resolve) =>
-    execFile(bin, args, { timeout: LOOK_MS }, (err, stdout) => {
-      const code = err ? (err as { code?: unknown }).code : 0;
-      resolve(typeof code === 'number' ? { code, out: String(stdout) } : null);
-    }),
+  execWithin(bin, args, { ms: LOOK_MS }).then(
+    ({ err, stdout }) => {
+      const code = err ? err.code : 0;
+      return typeof code === 'number' ? { code, out: stdout } : null;
+    },
+    () => null,
   );
 
 // Per pane process, whether the agent it was started with runs; one gone is not running. Null when it could not

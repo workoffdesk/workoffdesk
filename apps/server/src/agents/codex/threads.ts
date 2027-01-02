@@ -1,8 +1,8 @@
-import { execFile } from 'node:child_process';
 import { realpathSync } from 'node:fs';
 import { open } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 import { turnSays } from '../turnSays.js';
+import { execWithin } from '../../system/within.js';
 import type { CodexAgent } from './agent.js';
 import { rolloutEventOf } from './events.js';
 
@@ -37,9 +37,10 @@ const PROMPT_MAX = 200;
 
 const run = (bin: string, args: string[]) =>
   new Promise<string>((resolve, reject) =>
-    execFile(bin, args, { timeout: RUN_MS, maxBuffer: 16 * 1024 * 1024 }, (err, stdout) =>
+    execWithin(bin, args, { ms: RUN_MS }).then(
       // lsof says 1 when some file asked about is open nowhere; what it found is still on stdout.
-      err && !stdout ? reject(err) : resolve(String(stdout)),
+      ({ err, stdout }) => (err && !stdout ? reject(err) : resolve(stdout)),
+      reject,
     ),
   );
 

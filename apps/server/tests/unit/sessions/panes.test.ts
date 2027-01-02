@@ -26,6 +26,15 @@ const gone = async () => {
 };
 
 describe('agentsRunning', () => {
+  // A listing taken for "nothing runs" would end every session and drop what each was asked.
+  it('cannot tell, rather than tells none runs, once it was held up past its look, as on waking from sleep', async () => {
+    const wrapper = start('/bin/sh', ['-lc', 'sleep 30; exit']);
+    const looking = agentsRunning([wrapper]);
+    const until = Date.now() + 5_500;
+    while (Date.now() < until);
+    expect(await looking).toBeNull();
+  }, 15_000);
+
   it('tells it runs while the pane is still the wrapper it was started with, and not once that is the login shell or gone', async () => {
     const wrapper = start('/bin/sh', ['-lc', 'sleep 30; exit']);
     const shell = start('/bin/sleep', ['30']);
