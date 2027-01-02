@@ -115,6 +115,7 @@ export const sessions = {
   tooManyTries: (min: number) => `Too many tries, try again in ${min} min`,
   loginFailed: (status: number) => `Login failed (${status})`,
   macNotReached: "Can't reach the Mac, reconnecting…",
+  toGoOnReach: (n: number) => `${n} ${n === 1 ? 'message goes' : 'messages go'} once the Mac is reached`,
   macNotReachedSub: (at: string | null) => `Sessions keep running on the Mac.${at ? ` This is how they were at ${at}.` : ''}`,
   noServer: 'Cannot reach the server, check the network',
   noAnswer: 'The server did not answer, so this may or may not have happened. Check before trying again',

@@ -1,7 +1,8 @@
 import { describe, type SlashCommand } from '@workoffdesk/client/composer/slash';
+import { toWrite } from '@workoffdesk/client/composer/toWrite';
 import { t } from '@workoffdesk/i18n';
 import { SymbolView } from 'expo-symbols';
-import { useMemo, useRef, type ComponentProps, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, type ComponentProps, type ReactNode } from 'react';
 import { ActivityIndicator, Image, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useTheme } from '../theme';
 import { Viewer } from './turn/media';
@@ -36,6 +37,7 @@ export function Composer(props: {
   const { c } = theme;
   const { onError } = props;
   const field = useRef<TextInput>(null);
+  useEffect(() => toWrite.listen(() => field.current?.focus()), []);
   const { composer, box, send, name } = useSending(props, field);
   const { pictures, viewing, setViewing, opens, open, fromLibrary, fromFiles, fromCamera, pictureButton, menuAt, setMenuAt, windowHeight, choose, pickFrom, openPicked } = useAttachments(composer, box, onError);
   const source = (icon: ComponentProps<typeof SymbolView>['name'], label: string, from: () => Promise<void>) => (

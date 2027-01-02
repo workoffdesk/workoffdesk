@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { toWrite } from '@workoffdesk/client/composer/toWrite';
 import { press } from '../KeyBar';
 import { Reply } from '../turn/Reply';
 import { CardActions, FailedNote, SubmitPick, useAnswer, type CardProps } from './common';
@@ -31,7 +32,11 @@ export function ChoiceCard(props: CardProps) {
           role={o.typed ? undefined : 'radio'}
           aria-checked={o.typed ? undefined : chosen?.index === i}
           disabled={busy}
-          {...press(() => (o.typed ? send({ index: i, label: o.label }, null) : setPicked({ index: i, label: o.label })))}
+          {...press(() => {
+            if (!o.typed) return setPicked({ index: i, label: o.label });
+            toWrite.ask();
+            send({ index: i, label: o.label }, null);
+          })}
         >
           <strong>{o.typed ? t.writeOwnAnswer : o.label}</strong>
           {o.detail && <span>{o.detail}</span>}

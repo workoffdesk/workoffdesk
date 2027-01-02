@@ -338,7 +338,8 @@ Checked against the source on 2026-10-07 unless a line says otherwise.
   Submit, which names it. An answer that did not go through keeps the card and its pick; one the server did not
   answer may have arrived, and the card offers the screen before trying again. (`apps/mobile/src/components/cards/common.tsx`
   `SubmitPick`, `apps/web/src/components/cards/common.tsx`, `libs/client/src/base/api.ts` `shownIsOver`,
-  `libs/client/tests/base/api.test.ts`; checked 2027-01-03)
+  `libs/client/tests/base/api.test.ts`; checked 2027-01-03) Write your own answer puts the keyboard in the
+  composer (`libs/client/src/composer/toWrite.ts`, `libs/client/tests/composer/toWrite.test.ts`; checked 2027-01-03)
 - Claude's question, answered or cancelled, is a receipt in the chat of each question and what was picked, read from
   the transcript, saying when and whether it was answered on this device. (`apps/server/src/agents/claude/transcript/chat.ts`,
   `libs/client/src/chat/chatEntries.ts`, `libs/client/tests/chat/chatEntries.test.ts`; checked 2027-01-03)
@@ -397,7 +398,9 @@ Checked against the source on 2026-10-07 unless a line says otherwise.
   and something unread is a pink dot at its end; the search field is at the top (`ListBar.tsx`). Sessions waiting for
   you are listed first under Needs you on both (`libs/client/src/sessions/sessionListView.ts`,
   `libs/client/tests/sessions/sessionListView.test.ts`). While the Mac is not heard from, both show a note of when the
-  list was last heard from and fade its rows (`ListBar.tsx` `NotReached`, `apps/web/src/pages/Sessions.tsx`). (checked 2027-01-03)
+  list was last heard from and fade its rows (`ListBar.tsx` `NotReached`, `apps/web/src/pages/Sessions.tsx`), all but those
+  with messages sent from the device the Mac has not had, which say how many go once it is reached
+  (`libs/client/src/journal/journal.ts` `toGo`, `libs/client/tests/journal/journal.test.ts`). (checked 2027-01-03)
 - Sessions can be renamed by swiping a row left or tapping the title; Save is off while the name is empty.
   A row has the session's name and time on its first line (`sess-top`), and its folder and what was said last under them (`sess-sub`); its picture is the mark of the agent it runs, Claude's or Codex's, in that agent's colours (`IconClaude`, `IconCodex` in `apps/web/src/icons.tsx`; `AgentMark` in `apps/mobile/src/components/rows.tsx`); the list marks a session at work with a dot on its picture (`Sessions.tsx` `busy`), and one with something unread, or that needs you, with a red dot (`unread`, `needs-you`), Needs you also with a badge (`sess-badge`); SDK-started conversations are folded under
   Sessions of automated tasks; a recent conversation opens read-only until Continue on the phone, or, while

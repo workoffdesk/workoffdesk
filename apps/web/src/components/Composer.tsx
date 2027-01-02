@@ -1,3 +1,4 @@
+import { toWrite } from '@workoffdesk/client/composer/toWrite';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createComposer } from '@workoffdesk/client/composer/composer';
 import { newUploadId, sendFile } from '@workoffdesk/client/chat/fileUpload';
@@ -60,6 +61,7 @@ export function Composer(props: Props) {
     latest.current = props;
   });
   const area = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => toWrite.listen(() => area.current?.focus()), []);
   const library = useRef<HTMLInputElement>(null);
   const camera = useRef<HTMLInputElement>(null);
   const files = useRef<HTMLInputElement>(null);

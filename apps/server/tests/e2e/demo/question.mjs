@@ -16,13 +16,15 @@ const draw = () => {
 };
 process.stdin.setRawMode(true);
 process.stdin.on('data', (b) => {
-  const s = b.toString();
-  if (s.includes('\x1b[B')) at = Math.min(at + 1, all.length - 1);
-  else if (s.includes('\x1b[A')) at = Math.max(at - 1, 0);
-  else if (/^[1-9]$/.test(s)) at = Math.min(Number(s) - 1, all.length - 1);
-  if (s.includes('\r') || s === '\x1b') {
-    process.stdout.write('\x1b[2J\x1b[H');
-    process.exit(0);
+  // Keys sent together come in one chunk: each counts, as Claude Code takes them.
+  for (const key of b.toString().match(/\x1b\[[AB]|[\s\S]/g) ?? []) {
+    if (key === '\x1b[B') at = Math.min(at + 1, all.length - 1);
+    else if (key === '\x1b[A') at = Math.max(at - 1, 0);
+    else if (/^[1-9]$/.test(key)) at = Math.min(Number(key) - 1, all.length - 1);
+    else if (key === '\r' || key === '\x1b') {
+      process.stdout.write('\x1b[2J\x1b[H');
+      process.exit(0);
+    }
   }
   draw();
 });

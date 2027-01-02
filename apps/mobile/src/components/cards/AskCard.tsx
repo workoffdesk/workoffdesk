@@ -1,3 +1,4 @@
+import { toWrite } from '@workoffdesk/client/composer/toWrite';
 import { t } from '@workoffdesk/i18n';
 import { useContext, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
@@ -46,7 +47,11 @@ export function AskCard(props: CardProps) {
             detail={o.detail}
             picked={o.typed ? null : chosen?.index === i}
             disabled={busy}
-            onPress={() => (o.typed ? send({ index: i, label: o.label }, null) : setPicked({ index: i, label: o.label }))}
+            onPress={() => {
+              if (!o.typed) return setPicked({ index: i, label: o.label });
+              toWrite.ask();
+              send({ index: i, label: o.label }, null);
+            }}
           />
         ))}
         {choices.options[choices.cursor]?.typed && <Text style={s.note}>{t.writeBelow}</Text>}

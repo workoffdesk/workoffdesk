@@ -16,7 +16,8 @@ has said something you have not opened; on the web, a dot at the foot of a row's
 red one at its top says there is something to look at. Sessions that wait for you are gathered at the top under
 **Needs you**, whatever their project. The search box, at the top on the phone and at the foot on the web, filters by
 name or folder. While the Mac cannot be reached, the list stays as it last was, faded, under a note saying when that
-was, and comes back by itself.
+was, and comes back by itself; a row with messages you sent that have not reached it stays clear and says how many go
+once it is reached.
 
 A session is named after its conversation: the title Claude Code or Codex gives it, which follows what the
 conversation turns to, or the folder's name until there is one. Swipe a row left to **Rename** it, or tap the
@@ -119,7 +120,7 @@ up. The phone keeps a copy of what it has read, so reopening a session is instan
   before trying again. Either way the Mac
   reads the screen again, and answers only if the options are still the same: Claude's question or plan goes
   to Claude Code through its hook, anything else as the keys you would press. **Write your own answer** moves to
-  that option; you type the answer in the composer.
+  that option and puts the keyboard in the composer, where you type the answer.
 - **Questions with several answers** are ticked in the card and sent in one go.
 - Claude's question, once answered or cancelled, leaves a receipt in the chat: what it asked, what was picked and
   when, and whether it was answered on this device.

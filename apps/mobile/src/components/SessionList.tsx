@@ -8,10 +8,10 @@ import { t } from '@workoffdesk/i18n';
 import { useEndedList, useGrouping } from '@workoffdesk/react/settings';
 import { router } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useReducer, useState } from 'react';
 import { Alert, Pressable, SectionList, StyleSheet, Text, View } from 'react-native';
 import { useUpdateReady } from '../appUpdate';
-import { api, auth, endedChoice, groupingChoice, seen, sessionList, storage, visibility } from '../client';
+import { api, auth, endedChoice, groupingChoice, journals, seen, sessionList, storage, visibility } from '../client';
 import { useListReach, useLogin, useSessions } from '../hooks';
 import { scrollHolds } from '../scrollHold';
 import { useTheme, type Theme } from '../theme';
@@ -51,6 +51,9 @@ export function SessionList({ query, current = null }: { query: string; current?
   const st = useMemo(() => styles(theme), [theme]);
   const sessions = useSessions();
   const faded = !useListReach().live;
+  // While the Mac is not heard from, what waits to go is counted again as it changes.
+  const [, journalChanged] = useReducer((n: number) => n + 1, 0);
+  useEffect(() => (faded ? journals.subscribeAny(journalChanged) : undefined), [faded]);
   const demo = isDemo(useLogin());
   const mac = useMacSessions(sessions ?? null);
   const [renaming, setRenaming] = useState<TermSession | null>(null);
@@ -89,7 +92,7 @@ export function SessionList({ query, current = null }: { query: string; current?
         sections={sections}
         keyExtractor={(group) => group[0].id}
         renderItem={({ item: group, section }) => (
-          <GroupCard needs={!!section.group.needs} faded={faded} theme={theme}>
+          <GroupCard needs={!!section.group.needs} theme={theme}>
             {group.map((item) => (
               <Row
                 key={item.id}
@@ -102,6 +105,8 @@ export function SessionList({ query, current = null }: { query: string; current?
                 open={openId === item.id}
                 setOpen={setOpenId}
                 holdScroll={holdScroll}
+                faded={faded}
+                toGo={journals.toGo(item.id)}
               />
             ))}
           </GroupCard>

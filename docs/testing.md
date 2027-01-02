@@ -290,7 +290,7 @@ Every test file is listed under the risks it guards; one that guards several is 
   `apps/mobile/tests/swipeAway.test.mjs`
 - The composer: `libs/client/tests/composer/composer.test.ts`, `libs/client/tests/composer/slash.test.ts`,
   `libs/client/tests/composer/pasted.test.ts`,
-  `libs/client/tests/composer/snippets.test.ts`, `libs/client/tests/composer/talk.test.ts`,
+  `libs/client/tests/composer/snippets.test.ts`, `libs/client/tests/composer/talk.test.ts`, `libs/client/tests/composer/toWrite.test.ts`,
   `libs/client/tests/composer/keyBar.test.ts`, `apps/mobile/tests/pageFrame.test.mjs`
 - Lists and new sessions: `libs/client/tests/sessions/sessionListView.test.ts`, `libs/client/tests/sessions/rowSwipe.test.ts`, `apps/mobile/tests/scrollHold.test.mjs`, `libs/client/tests/base/listed.test.ts`,
   `libs/client/tests/sessions/seen.test.ts`, `libs/client/tests/sessions/newSession.test.ts`,

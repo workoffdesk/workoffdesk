@@ -460,6 +460,7 @@ test.describe('the chat', () => {
       await card.getByRole('button', { name: '自己写一个回答' }).click();
       await expect(card.getByText('在下面的输入框写回答，发送就行')).toBeVisible();
       await expect(card.getByRole('button', { name: '自己写一个回答' })).toHaveAttribute('aria-current', 'true');
+      await expect(composer).toBeFocused();
       await shot(page, '20-chat-choice-typed');
       await composer.fill('周一再发');
       await composer.press('Enter');

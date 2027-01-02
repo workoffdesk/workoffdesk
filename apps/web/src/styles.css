@@ -695,7 +695,8 @@ input, textarea { font: inherit; color: inherit; }
 .list-unreached { display: flex; flex-direction: column; gap: 2px; margin: 8px 16px; padding: 10px 16px; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--waiting) 40%, transparent); background: color-mix(in srgb, var(--waiting) 12%, transparent); }
 .list-unreached strong { color: var(--waiting); font-size: calc(14px * var(--text-scale)); }
 .list-unreached span { color: var(--muted); font-size: calc(12px * var(--text-scale)); }
-.sess-list.unreached { opacity: 0.6; }
+.sess-row.unreached { opacity: 0.6; }
+.sess-said.to-go { color: var(--waiting); }
 .choice-two > .btn { flex: 1; }
 .chat-note summary::-webkit-details-marker { display: none; }
 .chat-note summary::after { content: ' ›'; }

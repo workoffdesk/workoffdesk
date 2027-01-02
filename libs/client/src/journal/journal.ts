@@ -48,9 +48,11 @@ export function createJournals(config: { api: Api; newId: () => string; store?: 
     }
     return s;
   };
+  const anyListeners = new Set<() => void>();
   const changed = (s: Session) => {
     s.view = viewOf(s.id, s.copy, s);
     for (const l of s.listeners) l();
+    for (const l of anyListeners) l();
   };
   const apply = (id: string, rows: JournalRow[], reset = false) => {
     const s = session(id);
@@ -120,6 +122,19 @@ export function createJournals(config: { api: Api; newId: () => string; store?: 
   return {
     // The session's view, the same object until something in it changes.
     view: (id: string): SessionView => session(id).view,
+
+    // How many messages sent from here the Mac has not said it has.
+    toGo(id: string): number {
+      let n = 0;
+      for (const m of sessions.get(id)?.copy.messages.values() ?? []) if (m.v === 0) n++;
+      return n;
+    },
+
+    // Told of a change to any session, as a list of them is.
+    subscribeAny(listener: () => void): () => void {
+      anyListeners.add(listener);
+      return () => void anyListeners.delete(listener);
+    },
 
     subscribe(id: string, listener: () => void): () => void {
       const s = session(id);

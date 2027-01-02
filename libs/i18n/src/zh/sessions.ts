@@ -112,6 +112,7 @@ export const sessions: typeof en = {
   tooManyTries: (min) => `尝试太多次了，${min} 分钟后再试`,
   loginFailed: (status) => `登录失败（${status}）`,
   macNotReached: '连不上 Mac，正在重连…',
+  toGoOnReach: (n) => `${n} 条消息连上后自动发`,
   macNotReachedSub: (at) => `会话一直在 Mac 上跑着。${at ? `下面是 ${at} 的样子。` : ''}`,
   noServer: '连不上服务器，检查一下网络',
   noAnswer: '服务器没有回应，这一步可能做了，也可能没做。先看一眼再重试',

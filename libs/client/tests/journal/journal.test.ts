@@ -289,6 +289,28 @@ describe('createJournals', () => {
     });
   });
 
+  describe('what waits to go', () => {
+    it('counts the messages sent from here until the Mac has them, and tells whoever listens to any session', async () => {
+      const { api, journals, id } = await following([], 3);
+      const heard = vi.fn();
+      const unhear = journals.subscribeAny(heard);
+      expect(journals.toGo(id)).toBe(0);
+      void journals.send(id, 'one');
+      void journals.send(id, 'two');
+      await flush();
+      expect(journals.toGo(id)).toBe(2);
+      expect(heard).toHaveBeenCalled();
+      await api.answer(`POST /api/m/local/sessions/${id}/messages`, { message: message({ id: 'q1' }, 4) });
+      expect(journals.toGo(id)).toBe(1);
+      unhear();
+    });
+
+    it('is none for a session never opened here', () => {
+      const { journals } = setup();
+      expect(journals.toGo('never')).toBe(0);
+    });
+  });
+
   describe('the copy kept on the device', () => {
     const kept = { epoch: 'e1', v: 3, older: 7, rows: [item('i1', 1), state('conv', { conv: 'c1' })] };
 

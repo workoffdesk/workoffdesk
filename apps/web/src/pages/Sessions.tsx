@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useReducer, useRef, useState } from 'react';
 import { api, errorText, isAgent, MACHINE, type RecentConversation, type TermSession } from '../api';
 import { leaveSession } from '@workoffdesk/client/sessions/leave';
 import { pinAction } from '@workoffdesk/client/sessions/pin';
@@ -13,7 +13,7 @@ import { ACTION_PX, gestureOf, rowShift, staysOpen } from '@workoffdesk/client/s
 import { IconBack, IconGear, IconHistory, IconPlus, IconSearch, IconClaude, IconCodex, IconTerminal } from '../icons';
 import { navigate } from '../router';
 import { useListReach, useSessions } from '../sessions';
-import { seen, sessionList, storage, visibility } from '../platform';
+import { journals, seen, sessionList, storage, visibility } from '../platform';
 import { endedChoice, groupingChoice } from '../looks';
 import { useEndedList, useGrouping } from '@workoffdesk/react/settings';
 import { t } from '@workoffdesk/i18n';
@@ -37,7 +37,8 @@ function useMacSessions(sessions: TermSession[] | null): RecentConversation[] {
 // row closes the others; a tap on an open row closes it rather than opening the session. A past session is
 // drawn as a conversation on the Mac is, with no status: nothing runs in it. The name and when it last changed
 // have the first line, as in a chat list; what the session is doing is marked on its picture.
-function Row({ s, folder, open, current, unread, onOpen, actions }: { s: TermSession; folder: string | null; open: boolean; current: boolean; unread: boolean; onOpen: (open: boolean) => void; actions: Action[] }) {
+// faded: the Mac not heard from; toGo: messages sent from here it has not had, which keep the row clear.
+function Row({ s, folder, open, current, unread, onOpen, actions, faded, toGo }: { s: TermSession; folder: string | null; open: boolean; current: boolean; unread: boolean; onOpen: (open: boolean) => void; actions: Action[]; faded: boolean; toGo: number }) {
   const to = `/m/${MACHINE}/s/${s.id}`;
   const status = isAgent(s.kind) && !s.past ? s.status : null;
   const drag = useRef<{ x: number; y: number; swiping: boolean; moved: boolean } | null>(null);
@@ -81,7 +82,7 @@ function Row({ s, folder, open, current, unread, onOpen, actions }: { s: TermSes
   };
 
   return (
-    <div className={`sess-row${s.pinned ? ' pinned' : ''}${dx !== null ? ' dragging' : ''}`}>
+    <div className={`sess-row${s.pinned ? ' pinned' : ''}${dx !== null ? ' dragging' : ''}${faded && !toGo ? ' unreached' : ''}`}>
       {shift < 0 && (
         <span className="sess-actions" style={{ width }}>
           {actions.map((a) => (
@@ -123,7 +124,7 @@ function Row({ s, folder, open, current, unread, onOpen, actions }: { s: TermSes
             {unread && status !== 'working' && status !== 'waiting' && <span className="sr-only">{t.unread}</span>}
             {status === 'waiting' && <span className="sess-badge waiting">{t.needsYou}</span>}
             {folder && <span className="sess-dir">{folder}</span>}
-            <span className="sess-said">{s.lastReply}</span>
+            {faded && toGo ? <span className="sess-said to-go">{t.toGoOnReach(toGo)}</span> : <span className="sess-said">{s.lastReply}</span>}
           </span>
         </span>
       </a>
@@ -134,6 +135,9 @@ function Row({ s, folder, open, current, unread, onOpen, actions }: { s: TermSes
 export function Sessions({ current }: { current?: string } = {}) {
   const sessions = useSessions();
   const reach = useListReach();
+  // While the Mac is not heard from, what waits to go is counted again as it changes.
+  const [, journalChanged] = useReducer((n: number) => n + 1, 0);
+  useEffect(() => (reach.live ? undefined : journals.subscribeAny(journalChanged)), [reach.live]);
   const mac = useMacSessions(sessions);
   const [creating, setCreating] = useState(false);
   const [query, setQuery] = useState('');
@@ -200,7 +204,7 @@ export function Sessions({ current }: { current?: string } = {}) {
       )}
       {!!sorted?.length && shown.length === 0 && <p className="muted center">{t.notFound(query.trim())}</p>}
       {shown.length > 0 && (
-        <div className={reach.live ? 'sess-list' : 'sess-list unreached'}>
+        <div className="sess-list">
           {groups.map((g) => [
             g.fold ? (
               <h2 key={`g-${g.title}`} className="sess-group">
@@ -228,6 +232,8 @@ export function Sessions({ current }: { current?: string } = {}) {
               current={s.id === current}
               onOpen={(open) => setOpenId(open ? s.id : null)}
               actions={actions(s)}
+              faded={!reach.live}
+              toGo={journals.toGo(s.id)}
             />
             )),
           ])}

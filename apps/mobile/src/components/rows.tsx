@@ -19,7 +19,9 @@ export type RowAction = { label: string; run: () => void; destructive?: boolean;
 // nothing runs in it. current: the one open beside the list, drawn as held. The name and when it last changed
 // have the first line, as in a chat list; what the session is doing, where it is and what it said, the second.
 type OpenRow = { open: boolean; setOpen: Dispatch<SetStateAction<string | null>>; holdScroll: () => () => void };
-export function Row({ s, folder, unread, current, theme, actions, open, setOpen, holdScroll }: { s: TermSession; folder: string | null; unread: boolean; current: boolean; theme: Theme; actions: RowAction[] } & OpenRow) {
+// faded: what it shows may not be so any more, the Mac not heard from; toGo: messages sent from here the Mac has not had,
+// which keep the row clear, as they will go.
+export function Row({ s, folder, unread, current, theme, actions, open, setOpen, holdScroll, faded = false, toGo = 0 }: { s: TermSession; folder: string | null; unread: boolean; current: boolean; theme: Theme; actions: RowAction[]; faded?: boolean; toGo?: number } & OpenRow) {
   const st = useMemo(() => rowStyles(theme), [theme]);
   const { c } = theme;
   const here = usePathname();
@@ -45,6 +47,8 @@ export function Row({ s, folder, unread, current, theme, actions, open, setOpen,
         onAccessibilityAction={(e) => actions[Number(e.nativeEvent.actionName)]?.run()}
         style={({ pressed }) => [st.item, { backgroundColor: pressed || current ? c.rowHeld : row }]}
       >
+        {/* What it shows fades, not the row: the swipe actions behind it stay hidden. */}
+        <View style={[st.face, faded && !toGo && { opacity: 0.6 }]}>
         <Avatar kind={s.kind} faded={!!s.past} c={c} />
         <View style={st.main}>
           <View style={st.top}>
@@ -53,7 +57,8 @@ export function Row({ s, folder, unread, current, theme, actions, open, setOpen,
             </Text>
             <Text style={st.time}>{listTime(s.lastActivity)}</Text>
           </View>
-          <Sub state={status === 'waiting' ? 'waiting' : status === 'working' ? 'working' : null} folder={folder} said={s.lastReply} unread={unread && status !== 'waiting' && status !== 'working'} theme={theme} />
+          <Sub state={status === 'waiting' ? 'waiting' : status === 'working' ? 'working' : null} folder={folder} said={s.lastReply} toGo={faded ? toGo : 0} unread={unread && status !== 'waiting' && status !== 'working'} theme={theme} />
+        </View>
         </View>
       </Pressable>
     </SwipeRow>
@@ -62,7 +67,7 @@ export function Row({ s, folder, unread, current, theme, actions, open, setOpen,
 
 // A row's second line: what the agent is doing, as a dot and a word in the state's colour, where the session is,
 // and what it said last; a pink dot at the end when that is not yet looked at.
-function Sub({ state, folder, said, unread, danger, theme }: { state: 'waiting' | 'working' | null; folder: string | null; said?: string | null; unread?: boolean; danger?: string; theme: Theme }) {
+function Sub({ state, folder, said, toGo = 0, unread, danger, theme }: { state: 'waiting' | 'working' | null; folder: string | null; said?: string | null; toGo?: number; unread?: boolean; danger?: string; theme: Theme }) {
   const st = useMemo(() => rowStyles(theme), [theme]);
   const { c } = theme;
   const color = state === 'waiting' ? c.waiting : state === 'working' ? c.working : null;
@@ -80,7 +85,11 @@ function Sub({ state, folder, said, unread, danger, theme }: { state: 'waiting' 
           {(color || danger ? '· ' : '') + folder}
         </Text>
       )}
-      {said ? (
+      {toGo ? (
+        <Text style={[st.said, { color: c.waiting }]} numberOfLines={1}>
+          {(color || danger || folder ? '· ' : '') + t.toGoOnReach(toGo)}
+        </Text>
+      ) : said ? (
         <Text style={st.said} numberOfLines={1}>
           {(color || danger || folder ? '· ' : '') + said}
         </Text>
@@ -146,12 +155,11 @@ export function MacRow({ r, current = false, theme }: { r: RecentConversation; c
 }
 
 // A group of rows on one card, a hairline between them; the sessions waiting for you on one edged in amber.
-// faded: what it shows may not be so any more, the Mac not heard from.
-export function GroupCard({ needs = false, faded = false, theme, children }: { needs?: boolean; faded?: boolean; theme: Theme; children: ReactNode[] }) {
+export function GroupCard({ needs = false, theme, children }: { needs?: boolean; theme: Theme; children: ReactNode[] }) {
   const st = useMemo(() => rowStyles(theme), [theme]);
   const { c, dark } = theme;
   return (
-    <View style={[st.cardShadow, needs ? { shadowColor: c.waiting, shadowOpacity: dark ? 0.22 : 0.18, shadowRadius: 12 } : !dark && st.cardLift, faded && { opacity: 0.6 }]}>
+    <View style={[st.cardShadow, needs ? { shadowColor: c.waiting, shadowOpacity: dark ? 0.22 : 0.18, shadowRadius: 12 } : !dark && st.cardLift]}>
       <View style={[st.card, needs && { borderColor: tint(c.waiting, dark ? 35 : 50) }]}>
         {children.map((child, i) => (
           <View key={i}>
@@ -186,6 +194,7 @@ export const rowStyles = Object.assign(
   ({ c, fs }: Theme) =>
     StyleSheet.create({
       item: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingVertical: 12, paddingHorizontal: 14 },
+      face: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 12 },
       main: { flex: 1, minWidth: 0, gap: 4 },
       top: { flexDirection: 'row', alignItems: 'center', gap: 8 },
       sub: { flexDirection: 'row', alignItems: 'center', gap: 6 },
